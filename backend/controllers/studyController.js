@@ -22,12 +22,22 @@ const logActivity = async (req, res) => {
 
 const getHistory = async (req, res) => {
   try {
-    const { type, limit, offset } = req.query;
+    const { type, limit, offset, period } = req.query;
     let query = supabase.from('study_history').select('*').eq('user_id', req.user.id).order('date', { ascending: false });
     if (type) query = query.eq('activity_type', type);
 
     const { data: rows } = await query;
     let history = rows || [];
+    if (period === 'daily') {
+      const start = new Date(); start.setHours(0, 0, 0, 0);
+      history = history.filter(r => new Date(r.date || r.created_at || 0) >= start);
+    } else if (period === 'weekly') {
+      const start = new Date(); start.setDate(start.getDate() - 7); start.setHours(0, 0, 0, 0);
+      history = history.filter(r => new Date(r.date || r.created_at || 0) >= start);
+    } else if (period === 'monthly') {
+      const start = new Date(); start.setDate(start.getDate() - 30); start.setHours(0, 0, 0, 0);
+      history = history.filter(r => new Date(r.date || r.created_at || 0) >= start);
+    }
     const lim = parseInt(limit) || history.length;
     const off = parseInt(offset) || 0;
     history = history.slice(off, off + lim);

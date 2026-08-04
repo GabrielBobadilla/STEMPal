@@ -185,6 +185,10 @@ function assignNumbers(grid) {
 }
 
 function buildCrossword(wordEntries, maxRetries = 5) {
+  if (!wordEntries || wordEntries.length === 0) {
+    const grid = createEmptyGrid(8);
+    return { rows: 8, cols: 8, grid: grid.map(row => row.map(c => ({ ...c }))), across: [], down: [], totalWords: 0 };
+  }
   for (let attempt = 0; attempt < maxRetries; attempt++) {
     const grid = createEmptyGrid();
     const placed = [];
@@ -270,10 +274,10 @@ function buildCrossword(wordEntries, maxRetries = 5) {
   const fallback = wordEntries.slice(0, 5);
   const across = [];
   for (let i = 0; i < fallback.length; i++) {
-    const word = fallback[i].answer.toUpperCase().replace(/[^A-Z]/g, '');
+    const word = fallback[i].answer.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 8);
     const row = i;
     const col = 0;
-    for (let j = 0; j < word.length && col + j < 8; j++) {
+    for (let j = 0; j < word.length; j++) {
       grid[row][col + j] = { char: word[j], number: j === 0 ? i + 1 : null, acrossWord: i, downWord: null };
     }
     across.push({ number: i + 1, answer: word, clue: fallback[i].clue, row, col, direction: 'across' });

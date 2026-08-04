@@ -27,6 +27,7 @@ const History = () => {
     try {
       const res = await studyAPI.getHistory({
         type: activityFilter === 'All' ? undefined : activityFilter.toLowerCase(),
+        period: filterTab.toLowerCase(),
         limit: LIMIT,
         offset: currentOffset
       });

@@ -1,30 +1,40 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 
-import Login from './pages/Login';
-import Register from './pages/Register';
-import ForgotPassword from './pages/ForgotPassword';
-import Dashboard from './pages/Dashboard';
-import Preferences from './pages/Preferences';
-import Reviewer from './pages/Reviewer';
-import Flashcards from './pages/Flashcards';
-import Quiz from './pages/Quiz';
-import QuizResults from './pages/QuizResults';
-import Pomodoro from './pages/Pomodoro';
-import BreakPage from './pages/BreakPage';
-import Crossword from './pages/Crossword';
-import Multiplayer from './pages/Multiplayer';
-import Profile from './pages/Profile';
-import History from './pages/History';
-import Leaderboard from './pages/Leaderboard';
-import Notifications from './pages/Notifications';
-import AdminDashboard from './pages/AdminDashboard';
 import Layout from './components/layout/Layout';
 import ErrorBoundary from './components/common/ErrorBoundary';
+
+const Login = lazy(() => import('./pages/Login'));
+const Register = lazy(() => import('./pages/Register'));
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const Preferences = lazy(() => import('./pages/Preferences'));
+const Reviewer = lazy(() => import('./pages/Reviewer'));
+const Flashcards = lazy(() => import('./pages/Flashcards'));
+const Quiz = lazy(() => import('./pages/Quiz'));
+const QuizResults = lazy(() => import('./pages/QuizResults'));
+const Pomodoro = lazy(() => import('./pages/Pomodoro'));
+const BreakPage = lazy(() => import('./pages/BreakPage'));
+const Crossword = lazy(() => import('./pages/Crossword'));
+const Multiplayer = lazy(() => import('./pages/Multiplayer'));
+const Profile = lazy(() => import('./pages/Profile'));
+const History = lazy(() => import('./pages/History'));
+const Leaderboard = lazy(() => import('./pages/Leaderboard'));
+const Notifications = lazy(() => import('./pages/Notifications'));
+const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
+
+const PageLoader = () => (
+  <div className="min-h-screen flex items-center justify-center">
+    <div className="glass-card p-8 flex flex-col items-center gap-4">
+      <div className="w-12 h-12 rounded-full border-4 border-blue-200 border-t-blue-500 animate-spin" />
+      <p className="text-sm text-[var(--text-secondary)] font-medium">Loading...</p>
+    </div>
+  </div>
+);
 
 const ProtectedRoute = ({ children }) => {
   const { user, loading } = useAuth();
@@ -125,7 +135,9 @@ function App() {
               <div className="stem-deco w-[1px] h-36 bg-gradient-to-b from-transparent via-[#38BDF8]/[0.12] to-transparent bottom-[10%] left-[55%] rotate-12" />
             </div>
             <div className="relative z-10">
-              <AppRoutes />
+              <Suspense fallback={<PageLoader />}>
+                <AppRoutes />
+              </Suspense>
             </div>
             <ToastContainer
               position="top-right"

@@ -244,19 +244,25 @@ const generateReviewer = async (req, res) => {
 
     const content = await aiService.generateReviewer(topic, type || 'basic');
 
+    const reviewerContent = {
+      source: 'topic',
+      topic,
+      ...content,
+    };
+
     const { data: reviewer, error: insertError } = await supabase.from('generated_reviewers').insert({
       user_id: req.user.id,
       title: `Reviewer: ${topic}`,
       topic,
       reviewer_type: type || 'basic',
-      content,
+      content: reviewerContent,
       created_at: new Date().toISOString()
     }).select().single();
     if (insertError) throw insertError;
 
     await awardXp(req.user.id, 25, `Generated ${type || 'basic'} reviewer for ${topic}`);
 
-    res.status(201).json({ message: 'Reviewer generated.', id: reviewer.id, content });
+    res.status(201).json({ message: 'Reviewer generated.', id: reviewer.id, content: reviewerContent });
   } catch (error) {
     console.error('Generate reviewer error:', error.message);
     res.status(500).json({ message: error.message || 'Failed to generate reviewer.' });

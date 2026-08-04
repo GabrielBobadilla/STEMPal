@@ -78,7 +78,14 @@ const processPDF = async (req, res) => {
       await supabase.from('pdf_uploads').update({ extracted_text: text, ocr_used: ocrUsed }).eq('id', id);
     }
 
-    const organized = text ? await aiService.extractTextFromPDF(text) : null;
+    let organized = null;
+    if (text) {
+      try {
+        organized = await aiService.extractTextFromPDF(text);
+      } catch (e) {
+        console.warn('Organize PDF text failed, returning raw text only:', e.message);
+      }
+    }
     res.json({ message: 'PDF processed.', extracted_text: text, organized, ocr_used: ocrUsed });
   } catch (error) {
     console.error('Process PDF error:', error);

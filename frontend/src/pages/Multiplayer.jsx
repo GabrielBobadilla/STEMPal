@@ -33,6 +33,7 @@ const Multiplayer = () => {
   const [joinCode, setJoinCode] = useState('');
 
   const socketRef = useRef(null);
+  const totalQuestionsRef = useRef(0);
 
   useEffect(() => {
     fetchHistory();
@@ -50,7 +51,7 @@ const Multiplayer = () => {
     socket.emit('join-room', { roomCode: code, user: { id: user.id, fullname: user.fullname } });
     socket.on('room-update', (data) => { setPlayers(data.players); setQuizState(data.quizState); });
     socket.on('countdown', (data) => { setCountdown(data.countdown); setQuizState('starting'); });
-    socket.on('question', (data) => { setCurrentQuestion(data); setQuestionIndex(data.questionIndex); setTotalQuestions(data.total); setSelectedAnswer(null); setCorrectAnswerIdx(null); setTimeLeft(data.timeLeft); setQuizState('active'); });
+    socket.on('question', (data) => { setCurrentQuestion(data); setQuestionIndex(data.questionIndex); setTotalQuestions(data.total); totalQuestionsRef.current = data.total; setSelectedAnswer(null); setCorrectAnswerIdx(null); setTimeLeft(data.timeLeft); setQuizState('active'); });
     socket.on('timer', (data) => { setTimeLeft(data.timeLeft); });
     socket.on('time-up', (data) => { setSelectedAnswer(-1); setCorrectAnswerIdx(data.correctAnswer); });
     socket.on('answer-result', (data) => { setCorrectAnswerIdx(data.correctAnswer); });
@@ -60,7 +61,9 @@ const Multiplayer = () => {
       setGameEnded(true);
       setQuizState('finished');
       const myRank = data.leaderboard.find(p => p.userId === user.id) || { rank: data.leaderboard.length, score: 0, correctAnswers: 0 };
-      multiplayerAPI.saveResult({ room_code: code, category, difficulty, score: myRank.score, correct_answers: myRank.correctAnswers, total_questions: totalQuestions, rank: myRank.rank, total_players: data.leaderboard.length }).catch(() => {});
+      multiplayerAPI.saveResult({ room_code: code, category, difficulty, score: myRank.score, correct_answers: myRank.correctAnswers, total_questions: totalQuestionsRef.current, rank: myRank.rank, total_players: data.leaderboard.length })
+        .then(() => fetchHistory())
+        .catch(() => {});
       toast.info('Quiz finished! Check the leaderboard.');
     });
     socket.on('player-disconnected', (data) => { toast.warning(data.fullname + ' disconnected'); });
@@ -109,6 +112,7 @@ const Multiplayer = () => {
     if (socketRef.current) socketRef.current.disconnect();
     setView('lobby'); setQuizState('waiting'); setGameEnded(false); setCurrentQuestion(null);
     setLeaderboard([]); setPlayers([]); setRoomCode('');
+    fetchHistory();
   };
 
   const isHost = players[0]?.userId === user.id;

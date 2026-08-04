@@ -17,14 +17,14 @@ const getLeaderboard = async (req, res) => {
           const created = new Date(row.created_at || 0);
           if (created >= cutoff) xpEarned += row.xp_earned || 0;
         });
-        data.push({ id: u.id, fullname: u.fullname, profile_picture: u.profile_picture, xp_earned: xpEarned });
+        data.push({ id: u.id, fullname: u.fullname, profile_picture: u.profile_picture, xp: xpEarned, xp_earned: xpEarned });
       }
-      data.sort((a, b) => b.xp_earned - a.xp_earned);
+      data.sort((a, b) => b.xp - a.xp);
       return res.json(data.slice(0, lim));
     }
 
     const { data: users } = await supabase.from('users').select('id, fullname, profile_picture, total_xp, level').order('total_xp', { ascending: false }).limit(lim);
-    res.json((users || []).map(u => ({ id: u.id, fullname: u.fullname, profile_picture: u.profile_picture, total_xp: u.total_xp || 0, level: u.level || 1 })));
+    res.json((users || []).map(u => ({ id: u.id, fullname: u.fullname, profile_picture: u.profile_picture, xp: u.total_xp || 0, total_xp: u.total_xp || 0, level: u.level || 1 })));
   } catch (error) {
     res.status(500).json({ message: 'Server error.' });
   }
@@ -32,10 +32,10 @@ const getLeaderboard = async (req, res) => {
 
 const getUserRanking = async (req, res) => {
   try {
-    const { data: allUsers } = await supabase.from('users').select('id, total_xp').order('total_xp', { ascending: false });
+    const { data: allUsers } = await supabase.from('users').select('id, total_xp, level').order('total_xp', { ascending: false });
     const rank = (allUsers || []).findIndex(u => u.id === req.user.id) + 1;
     const user = (allUsers || []).find(u => u.id === req.user.id);
-    res.json({ rank, total: allUsers?.length || 0, total_xp: user?.total_xp || 0 });
+    res.json({ rank, total: allUsers?.length || 0, xp: user?.total_xp || 0, total_xp: user?.total_xp || 0, level: user?.level || 1 });
   } catch (error) {
     res.status(500).json({ message: 'Server error.' });
   }

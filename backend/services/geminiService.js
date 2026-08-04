@@ -59,4 +59,36 @@ const generateReviewerFromDocument = async (content) => {
   return normalizeReviewer(result);
 };
 
-module.exports = { generateReviewerFromDocument, normalizeReviewer, buildReviewerPrompt };
+const buildTopicReviewerPrompt = (topic, type = 'basic') => {
+  const typeLine = {
+    basic: 'Generate a general study reviewer.',
+    detailed: 'Generate a detailed study reviewer with extensive explanations and practice.',
+    exam: 'Generate an exam-focused reviewer with practice questions.',
+  }[type] || 'Generate a general study reviewer.';
+
+  return `You are an educational AI assistant.
+
+Create a study reviewer for the topic "${topic}". ${typeLine}
+
+Return a JSON object with EXACTLY this shape (valid JSON only, no markdown):
+{
+  "reviewer": "concise paragraph summarizing the topic",
+  "summary": "short paragraph",
+  "keyConcepts": [{"term": "concept", "definition": "explanation"}],
+  "definitions": [{"term": "term", "definition": "definition"}],
+  "topicSummaries": [{"topic": "subtopic name", "summary": "summary"}],
+  "flashcards": [{"question": "question", "answer": "answer"}],
+  "quizQuestions": [{"question": "question", "options": ["option A", "option B", "option C", "option D"], "answer": 0, "explanation": "why", "difficulty": "easy"}],
+  "difficulty": "Easy"
+}
+
+Generate 10 multiple-choice questions in quizQuestions. Base everything on accurate STEM knowledge for the topic. Do not invent facts.`;
+};
+
+const generateReviewerFromTopic = async (topic, type = 'basic') => {
+  if (!topic || !topic.trim()) throw new Error('Topic is required.');
+  const result = await generateJSON(buildTopicReviewerPrompt(topic, type), SYSTEM_REVIEWER);
+  return normalizeReviewer(result);
+};
+
+module.exports = { generateReviewerFromDocument, generateReviewerFromTopic, normalizeReviewer, buildReviewerPrompt, buildTopicReviewerPrompt };
