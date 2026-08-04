@@ -81,6 +81,27 @@ CREATE TABLE IF NOT EXISTS generated_reviewers (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- AI Reviewers (generated from uploaded PDFs via Gemini)
+CREATE TABLE IF NOT EXISTS reviewers (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  file_name TEXT NOT NULL,
+  file_path TEXT,
+  file_size INTEGER,
+  file_hash TEXT,
+  original_text TEXT,
+  summary TEXT,
+  key_concepts JSONB DEFAULT '[]',
+  definitions JSONB DEFAULT '[]',
+  topic_summaries JSONB DEFAULT '[]',
+  flashcards JSONB DEFAULT '[]',
+  quiz_questions JSONB DEFAULT '[]',
+  difficulty TEXT DEFAULT 'Medium',
+  content JSONB,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
 -- PDF Uploads
 CREATE TABLE IF NOT EXISTS pdf_uploads (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
@@ -298,6 +319,7 @@ ALTER TABLE users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE preferences ENABLE ROW LEVEL SECURITY;
 ALTER TABLE notes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE generated_reviewers ENABLE ROW LEVEL SECURITY;
+ALTER TABLE reviewers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE pdf_uploads ENABLE ROW LEVEL SECURITY;
 ALTER TABLE quizzes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE flashcards ENABLE ROW LEVEL SECURITY;
@@ -335,6 +357,8 @@ DO $$ BEGIN
   CREATE POLICY "own notes" ON notes FOR ALL USING (auth.uid() = user_id);
   -- Generated Reviewers
   CREATE POLICY "own reviewers" ON generated_reviewers FOR ALL USING (auth.uid() = user_id);
+  -- AI Reviewers
+  CREATE POLICY "own reviewers table" ON reviewers FOR ALL USING (auth.uid() = user_id);
   -- PDF Uploads
   CREATE POLICY "own pdfs" ON pdf_uploads FOR ALL USING (auth.uid() = user_id);
   -- Quizzes
@@ -381,6 +405,8 @@ CREATE INDEX IF NOT EXISTS idx_achievements_user ON achievements(user_id);
 CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id);
 CREATE INDEX IF NOT EXISTS idx_preferences_user ON preferences(user_id);
 CREATE INDEX IF NOT EXISTS idx_pdf_uploads_user ON pdf_uploads(user_id);
+CREATE INDEX IF NOT EXISTS idx_reviewers_user ON reviewers(user_id);
+CREATE INDEX IF NOT EXISTS idx_reviewers_hash ON reviewers(user_id, file_hash);
 CREATE INDEX IF NOT EXISTS idx_generated_reviewers_user ON generated_reviewers(user_id);
 CREATE INDEX IF NOT EXISTS idx_crossword_puzzles_user ON crossword_puzzles(user_id);
 CREATE INDEX IF NOT EXISTS idx_focus_scores_user ON focus_scores(user_id);

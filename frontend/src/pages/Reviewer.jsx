@@ -1,13 +1,15 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
-import { reviewerAPI, pdfAPI, flashcardAPI } from '../services/api';
+import { reviewerAPI, pdfAPI } from '../services/api';
 import { toast } from 'react-toastify';
-import { FiCamera, FiFileText, FiImage, FiTrash2, FiChevronLeft, FiChevronRight, FiPlus, FiUpload, FiDownload, FiEdit2 } from 'react-icons/fi';
+import { FiCamera, FiTrash2, FiChevronLeft, FiChevronRight, FiPlus, FiUpload, FiEdit2, FiDownload, FiRefreshCw } from 'react-icons/fi';
 import Scanner from '../components/scan/Scanner';
 import ReviewTypeCard from '../components/reviewer/ReviewTypeCard';
 import SectionCard from '../components/reviewer/SectionCard';
 import HistoryList from '../components/reviewer/HistoryList';
+import ProcessingSteps from '../components/reviewer/ProcessingSteps';
+import FlashcardList from '../components/reviewer/FlashcardList';
+import QuizList from '../components/reviewer/QuizList';
 
 const topicSuggestions = [
   { label: "Newton's Laws", icon: '⚛️' },
@@ -20,32 +22,58 @@ const topicSuggestions = [
 
 const sectionDefs = [
   { title: 'Summary', key: 'summary', icon: '📝' },
-  { title: 'Key Concepts', key: 'key_concepts', icon: '💡' },
+  { title: 'Key Concepts', key: 'keyConcepts', icon: '💡' },
   { title: 'Definitions', key: 'definitions', icon: '📖' },
-  { title: 'Important Definitions', key: 'important_definitions', icon: '📖' },
-  { title: 'Formula Sheet', key: 'formula_sheet', icon: '📐' },
-  { title: 'Formulas', key: 'formulas', icon: '📐' },
-  { title: 'Practice Questions', key: 'practice_questions', icon: '✍️' },
-  { title: 'Key Formulas', key: 'key_formulas', icon: '📐' },
-  { title: 'Common Mistakes', key: 'common_mistakes', icon: '⚠️' },
-  { title: 'Detailed Explanations', key: 'detailed_explanations', icon: '🔬' },
+  { title: 'Topic Summaries', key: 'topicSummaries', icon: '🧩' },
 ];
+
+const PROCESSING_STEPS = 4;
+
+const normalizeResult = (data) => {
+  if (!data) return null;
+  if (data.content && typeof data.content === 'object') data = data.content;
+  const pick = (...keys) => {
+    for (const k of keys) {
+      if (data[k] !== undefined && data[k] !== null && data[k] !== '') return data[k];
+    }
+    return undefined;
+  };
+  return {
+    ...data,
+    fileName: pick('fileName', 'file_name', 'title', 'topic') || '',
+    uploadedDate: pick('uploadedDate', 'created_at'),
+    difficulty: pick('difficulty') || 'Medium',
+    summary: pick('summary', 'reviewer') || '',
+    keyConcepts: pick('keyConcepts', 'key_concepts') || [],
+    definitions: pick('definitions', 'important_definitions') || [],
+    topicSummaries: pick('topicSummaries', 'topic_summaries') || [],
+    flashcards: pick('flashcards', 'flash_cards') || [],
+    quizQuestions: pick('quizQuestions', 'quiz_questions') || pick('practice_questions') || [],
+  };
+};
+
+const DifficultyBadge = ({ difficulty }) => {
+  const d = (difficulty || '').toLowerCase();
+  const cls = d === 'easy' ? 'bg-green-500/20 text-green-400'
+    : d === 'hard' ? 'bg-rose-500/20 text-rose-400'
+    : 'bg-amber-500/20 text-amber-400';
+  return <span className={`px-2.5 py-1 rounded-lg text-xs font-medium capitalize ${cls}`}>{difficulty}</span>;
+};
 
 const Reviewer = () => {
   const [tab, setTab] = useState('text');
   const [topic, setTopic] = useState('');
   const [type, setType] = useState('basic');
   const [loading, setLoading] = useState(false);
+  const [stepIndex, setStepIndex] = useState(0);
   const [result, setResult] = useState(null);
+  const [resultId, setResultId] = useState(null);
+  const [isPdfReviewer, setIsPdfReviewer] = useState(false);
   const [history, setHistory] = useState([]);
   const [historyLoading, setHistoryLoading] = useState(true);
 
   const [file, setFile] = useState(null);
   const [dragOver, setDragOver] = useState(false);
-  const [uploading, setUploading] = useState(false);
-  const [processing, setProcessing] = useState(false);
-  const [pdfData, setPdfData] = useState(null);
-  const [activePdf, setActivePdf] = useState(null);
   const fileInputRef = useRef(null);
 
   const [showScanner, setShowScanner] = useState(false);
@@ -55,9 +83,17 @@ const Reviewer = () => {
   const [renameMode, setRenameMode] = useState(false);
   const [scanUploading, setScanUploading] = useState(false);
   const [scanPdfData, setScanPdfData] = useState(null);
-  const [scanActivePdf, setScanActivePdf] = useState(null);
 
   useEffect(() => { fetchHistory(); }, []);
+
+  useEffect(() => {
+    if (!loading) return;
+    setStepIndex(0);
+    const interval = setInterval(() => {
+      setStepIndex(prev => Math.min(prev + 1, PROCESSING_STEPS));
+    }, 1300);
+    return () => clearInterval(interval);
+  }, [loading]);
 
   const fetchHistory = async () => {
     setHistoryLoading(true);
@@ -71,23 +107,53 @@ const Reviewer = () => {
     if (!topic.trim()) return toast.error('Please enter a topic');
     setLoading(true);
     setResult(null);
+    setResultId(null);
+    setIsPdfReviewer(false);
     try {
       const res = await reviewerAPI.generate({ topic: topic.trim(), type });
-      setResult(res.data.content);
+      setResult(normalizeResult(res.data.content));
+      setResultId(res.data.id);
       toast.success('Reviewer generated successfully');
       fetchHistory();
     } catch { toast.error('Failed to generate reviewer'); } finally { setLoading(false); }
   };
 
+  const handleUploadReviewer = async () => {
+    if (!file) return toast.error('Please select a PDF file');
+    setLoading(true);
+    setResult(null);
+    setResultId(null);
+    setIsPdfReviewer(false);
+    try {
+      const fd = new FormData();
+      fd.append('pdf', file);
+      const res = await reviewerAPI.uploadReviewer(fd);
+      setResult(normalizeResult(res.data.reviewer));
+      setResultId(res.data.id);
+      setIsPdfReviewer(true);
+      setStepIndex(PROCESSING_STEPS);
+      if (res.data.cached) toast.info('Reviewer loaded from cache');
+      else toast.success('AI reviewer generated from PDF');
+      fetchHistory();
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Failed to generate AI reviewer');
+    } finally { setLoading(false); }
+  };
+
   const handleGenerateFromPdf = async () => {
-    const sourceData = pdfData || scanPdfData;
+    const sourceData = scanPdfData;
     if (!sourceData) return toast.error('No PDF content available');
     setLoading(true);
     setResult(null);
+    setResultId(null);
+    setIsPdfReviewer(false);
     try {
       const title = sourceData.title || sourceData.filename || topic || 'Scanned Content';
-      const res = await reviewerAPI.generate({ topic: title, type, content: sourceData.extracted_text || sourceData.content });
-      setResult(res.data.content);
+      const res = await reviewerAPI.generateFromText({ title, content: sourceData.extracted_text || sourceData.content });
+      setResult(normalizeResult(res.data.reviewer));
+      setResultId(res.data.id);
+      setIsPdfReviewer(true);
+      setStepIndex(PROCESSING_STEPS);
       toast.success('Reviewer generated');
       fetchHistory();
     } catch { toast.error('Failed to generate reviewer'); } finally { setLoading(false); }
@@ -96,21 +162,41 @@ const Reviewer = () => {
   const handleSelectReviewer = async (item) => {
     try {
       const res = await reviewerAPI.get(item.id);
-      setResult(res.data.content || res.data);
+      setResult(normalizeResult(res.data));
+      setResultId(item.id);
+      setIsPdfReviewer(item.kind === 'pdf');
     } catch { toast.error('Failed to load reviewer'); }
   };
 
-  const navigate = useNavigate();
-
-  const handleGenerateFlashcards = async () => {
-    const topicToUse = topic || result?.topic || (activePdf?.filename || scanActivePdf?.filename || '');
-    if (!topicToUse) return toast.error('No topic available');
+  const handleRegenerate = async () => {
+    if (!resultId) return toast.error('No reviewer to regenerate');
     setLoading(true);
+    setStepIndex(0);
     try {
-      await flashcardAPI.generate({ topic: topicToUse, count: 10 });
-      toast.success('Flashcards generated!');
-      navigate('/flashcards');
-    } catch { toast.error('Failed to generate flashcards'); } finally { setLoading(false); }
+      const res = await reviewerAPI.regenerate(resultId);
+      setResult(normalizeResult(res.data.reviewer));
+      setResultId(res.data.id);
+      setStepIndex(PROCESSING_STEPS);
+      toast.success('Reviewer regenerated');
+      fetchHistory();
+    } catch { toast.error('Failed to regenerate reviewer'); } finally { setLoading(false); }
+  };
+
+  const handleDownload = async () => {
+    if (!resultId) return toast.error('No reviewer to download');
+    try {
+      const res = await reviewerAPI.download(resultId);
+      const blob = new Blob([res.data], { type: 'application/pdf' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${(result?.fileName || 'reviewer').replace(/[^a-zA-Z0-9-_ ]/g, '').replace(/\s+/g, '_') || 'reviewer'}-AI-Reviewer.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      toast.success('Reviewer PDF downloaded');
+    } catch { toast.error('Failed to download PDF'); }
   };
 
   const handleCopy = useCallback(() => {
@@ -136,31 +222,6 @@ const Reviewer = () => {
       if (f.type === 'application/pdf' || f.name.endsWith('.pdf')) setFile(f);
       else toast.error('Please upload a PDF file');
     }
-  };
-
-  const handleUpload = async () => {
-    if (!file) return toast.error('Please select a file');
-    setUploading(true);
-    setPdfData(null);
-    setActivePdf(null);
-    setResult(null);
-    try {
-      const fd = new FormData();
-      fd.append('pdf', file);
-      const res = await pdfAPI.upload(fd);
-      setActivePdf(res.data);
-      toast.success('File uploaded');
-    } catch (err) { toast.error(err?.response?.data?.detail || err?.response?.data?.message || 'Failed to upload file'); } finally { setUploading(false); }
-  };
-
-  const handleProcess = async () => {
-    if (!activePdf?.id) return toast.error('No uploaded file');
-    setProcessing(true);
-    try {
-      const res = await pdfAPI.process(activePdf.id);
-      setPdfData(res.data);
-      toast.success('PDF processed');
-    } catch { toast.error('Failed to process PDF'); } finally { setProcessing(false); }
   };
 
   const generatePdfFromImages = async (imageDataUrls) => {
@@ -208,7 +269,6 @@ const Reviewer = () => {
     if (scanPages.length === 0) return toast.error('No pages to upload');
     setScanUploading(true);
     setScanPdfData(null);
-    setScanActivePdf(null);
     setResult(null);
     try {
       const pdfBlob = await generatePdfFromImages(scanPages);
@@ -216,35 +276,33 @@ const Reviewer = () => {
       formData.append('pdf', pdfBlob, `${scanFileName}.pdf`);
       formData.append('original_name', scanFileName);
       const res = await pdfAPI.upload(formData);
-      setScanActivePdf(res.data);
       toast.success('Scanned document uploaded');
 
-      setProcessing(true);
+      setLoading(true);
+      setResultId(null);
+      setIsPdfReviewer(false);
       try {
         const procRes = await pdfAPI.process(res.data.id);
         setScanPdfData(procRes.data);
         toast.success('PDF processed - ready to generate reviewer');
-      } catch { toast.error('Failed to process scanned PDF'); } finally { setProcessing(false); }
+      } catch { toast.error('Failed to process scanned PDF'); } finally { setLoading(false); }
     } catch (err) {
       toast.error(err?.response?.data?.detail || err?.response?.data?.message || 'Upload failed');
     } finally { setScanUploading(false); }
   };
 
-  const handleScanProcess = async () => {
-    if (!scanActivePdf?.id) return toast.error('No uploaded file');
-    setProcessing(true);
-    try {
-      const res = await pdfAPI.process(scanActivePdf.id);
-      setScanPdfData(res.data);
-      toast.success('PDF processed');
-    } catch { toast.error('Failed to process PDF'); } finally { setProcessing(false); }
+  const isScanReady = !!scanPdfData;
+  const canGenerate = (tab === 'text' && topic.trim()) || (tab === 'pdf' && !!file) || (tab === 'scan' && isScanReady);
+
+  const handleGenerateClick = () => {
+    if (tab === 'text') handleGenerate();
+    else if (tab === 'pdf') handleUploadReviewer();
+    else handleGenerateFromPdf();
   };
 
-  const isScanReady = !!scanPdfData;
-  const isPdfReady = !!pdfData;
-  const canGenerate = (tab === 'text' && topic.trim()) || (tab === 'pdf' && isPdfReady) || (tab === 'scan' && isScanReady);
-
-  const sections = result ? sectionDefs.filter(s => result[s.key]) : [];
+  const sections = result
+    ? sectionDefs.filter(s => result[s.key] && (!Array.isArray(result[s.key]) || result[s.key].length > 0))
+    : [];
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
@@ -252,14 +310,14 @@ const Reviewer = () => {
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(255,255,255,0.12),transparent_70%)]" />
         <div className="relative z-10">
           <h1 className="text-2xl font-bold mb-1">AI Reviewer Generator</h1>
-          <p className="text-white/70 mb-6">Generate comprehensive study materials on any STEM topic</p>
+          <p className="text-white/70 mb-6">Upload a PDF and let AI create your study reviewer</p>
 
           <div className="flex gap-2 mb-4 flex-wrap">
-            <button onClick={() => { setTab('text'); setFile(null); setPdfData(null); setActivePdf(null); }}
+            <button onClick={() => { setTab('text'); setFile(null); setResult(null); setResultId(null); setIsPdfReviewer(false); }}
               className={`px-4 py-2 rounded-xl text-sm font-medium transition-all ${tab === 'text' ? 'bg-white text-sky-700' : 'bg-white/10 text-white/70 hover:bg-white/20'}`}>Type Topic</button>
-            <button onClick={() => { setTab('pdf'); setTopic(''); }}
+            <button onClick={() => { setTab('pdf'); setTopic(''); setResult(null); setResultId(null); setIsPdfReviewer(false); }}
               className={`px-4 py-2 rounded-xl text-sm font-medium transition-all ${tab === 'pdf' ? 'bg-white text-sky-700' : 'bg-white/10 text-white/70 hover:bg-white/20'}`}>Upload PDF</button>
-            <button onClick={() => { setTab('scan'); setTopic(''); setFile(null); setPdfData(null); setActivePdf(null); }}
+            <button onClick={() => { setTab('scan'); setTopic(''); setFile(null); setResult(null); setResultId(null); setIsPdfReviewer(false); }}
               className={`px-4 py-2 rounded-xl text-sm font-medium transition-all ${tab === 'scan' ? 'bg-white text-sky-700' : 'bg-white/10 text-white/70 hover:bg-white/20'}`}>Scan Document</button>
           </div>
 
@@ -295,27 +353,21 @@ const Reviewer = () => {
                 <input ref={fileInputRef} type="file" accept=".pdf" onChange={handleFileSelect} className="hidden" />
                 <p className="text-3xl mb-1">{file ? '📄' : dragOver ? '📥' : '📤'}</p>
                 {file ? (
-                  <div><p className="text-sm font-medium text-green-300">{file.name}</p><p className="text-xs text-white/50 mt-1">{(file.size / 1024 / 1024).toFixed(2)} MB</p></div>
+                  <div>
+                    <p className="text-sm font-medium text-green-300">{file.name}</p>
+                    <p className="text-xs text-white/50 mt-1">{(file.size / 1024 / 1024).toFixed(2)} MB • max 20 MB</p>
+                  </div>
                 ) : (
-                  <div><p className="text-sm font-medium">Drop your PDF here</p><p className="text-xs text-white/50 mt-1">or click to browse</p></div>
+                  <div><p className="text-sm font-medium">Drop your PDF here</p><p className="text-xs text-white/50 mt-1">or click to browse (.pdf, max 20 MB)</p></div>
                 )}
               </div>
-              {file && !activePdf && (
-                <button onClick={handleUpload} disabled={uploading}
-                  className="w-full py-2.5 rounded-xl bg-white/20 hover:bg-white/30 text-white text-sm font-medium disabled:opacity-50 transition-all">
-                  {uploading ? 'Uploading...' : 'Upload PDF'}
-                </button>
-              )}
-              {activePdf && !pdfData && (
-                <button onClick={handleProcess} disabled={processing}
-                  className="w-full py-2.5 rounded-xl bg-white/20 hover:bg-white/30 text-white text-sm font-medium disabled:opacity-50 transition-all">
-                  {processing ? 'Processing...' : 'Process PDF'}
-                </button>
-              )}
-              {pdfData && (
-                <div className="bg-white/10 rounded-xl p-3 text-sm text-white/80">
-                  <p className="font-medium text-white mb-1">PDF ready</p>
-                  <p className="text-white/50 text-xs truncate">{file?.name || activePdf?.filename}</p>
+              {file && (
+                <div className="flex items-center justify-between bg-white/10 rounded-xl p-3 text-sm text-white/80">
+                  <p className="font-medium text-white">PDF ready for AI analysis</p>
+                  <button onClick={() => { setFile(null); setResult(null); setResultId(null); setIsPdfReviewer(false); }}
+                    className="text-white/60 hover:text-white text-xs flex items-center gap-1 transition-colors">
+                    <FiTrash2 className="w-3 h-3" /> Remove
+                  </button>
                 </div>
               )}
             </div>
@@ -402,7 +454,7 @@ const Reviewer = () => {
                         <><FiUpload className="w-4 h-4" /> Upload & Process</>
                       )}
                     </button>
-                    <button onClick={() => { setScanPages([]); setCurrentScanPage(0); setScanPdfData(null); setScanActivePdf(null); }}
+                    <button onClick={() => { setScanPages([]); setCurrentScanPage(0); setScanPdfData(null); }}
                       className="px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white/70 text-sm transition-all">
                       <FiTrash2 className="w-4 h-4" />
                     </button>
@@ -411,7 +463,7 @@ const Reviewer = () => {
                   {scanPdfData && (
                     <div className="bg-green-400/10 border border-green-400/20 rounded-xl p-3 text-sm text-green-300">
                       <p className="font-medium mb-0.5">Scanned content ready</p>
-                      <p className="text-white/50 text-xs">Click "Generate Reviewer" below to create study materials</p>
+                      <p className="text-white/50 text-xs">Click "Generate AI Reviewer from Scan" below to create study materials</p>
                     </div>
                   )}
                 </>
@@ -422,52 +474,102 @@ const Reviewer = () => {
       </motion.div>
 
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="glass-card p-6">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="font-semibold text-lg">Review Type</h2>
-          <span className="text-xs text-[var(--text-secondary)] bg-[var(--bg-secondary)] px-2.5 py-1 rounded-lg font-medium capitalize">{type}</span>
-        </div>
-        <ReviewTypeCard type={type} onTypeChange={setType} />
-        <button onClick={tab === 'text' ? handleGenerate : handleGenerateFromPdf}
+        {tab === 'text' && (
+          <>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="font-semibold text-lg">Review Type</h2>
+              <span className="text-xs text-[var(--text-secondary)] bg-[var(--bg-secondary)] px-2.5 py-1 rounded-lg font-medium capitalize">{type}</span>
+            </div>
+            <ReviewTypeCard type={type} onTypeChange={setType} />
+          </>
+        )}
+        <button onClick={handleGenerateClick}
           disabled={loading || !canGenerate}
           className="mt-6 w-full py-3.5 rounded-xl bg-gradient-to-r from-[#60C5FF] to-[#38BDF8] text-white font-semibold disabled:opacity-50 disabled:cursor-not-allowed transition-all"
         >
-          {loading ? 'Generating...' : `Generate Reviewer${tab === 'pdf' ? ' from PDF' : tab === 'scan' ? ' from Scan' : ''}`}
+          {loading ? 'Generating...' : `Generate AI Reviewer${tab === 'pdf' ? ' from PDF' : tab === 'scan' ? ' from Scan' : ''}`}
         </button>
       </motion.div>
 
       {loading && (
-        <div className="glass-card p-12 text-center">
-          <div className="w-12 h-12 border-4 border-sky-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <p className="font-semibold">Generating your reviewer...</p>
-          <p className="text-sm text-[var(--text-secondary)] mt-1">Crafting personalized study materials</p>
+        <div className="glass-card p-8">
+          <div className="max-w-md mx-auto text-center">
+            <div className="w-12 h-12 border-4 border-sky-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+            <p className="font-semibold mb-5">Generating your AI reviewer...</p>
+            <ProcessingSteps current={stepIndex} />
+          </div>
         </div>
       )}
 
       {result && !loading && (
-        <div>
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h2 className="text-xl font-bold gradient-text">Generated Content</h2>
-              <p className="text-sm text-[var(--text-secondary)]">{sections.length} sections</p>
+        <div className="space-y-6">
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="glass-card p-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h2 className="text-xl font-bold gradient-text">{result.fileName || 'Generated Reviewer'}</h2>
+                <div className="flex items-center gap-2 mt-2">
+                  {result.difficulty && <DifficultyBadge difficulty={result.difficulty} />}
+                  <span className="text-sm text-[var(--text-secondary)]">
+                    {result.flashcards?.length || 0} flashcards • {result.quizQuestions?.length || 0} quiz questions
+                  </span>
+                </div>
+              </div>
+              <div className="flex gap-2 flex-wrap">
+                {isPdfReviewer && (
+                  <button onClick={handleRegenerate} disabled={loading}
+                    className="px-4 py-2 rounded-xl bg-[var(--bg-secondary)] hover:bg-sky-500/10 text-sm font-medium border border-[var(--glass-border)] transition-all flex items-center gap-2 disabled:opacity-50">
+                    <FiRefreshCw className="w-4 h-4" /> Regenerate
+                  </button>
+                )}
+                {isPdfReviewer && (
+                  <button onClick={handleDownload}
+                    className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#60C5FF] to-[#38BDF8] text-white text-sm font-medium transition-all hover:shadow-lg flex items-center gap-2">
+                    <FiDownload className="w-4 h-4" /> Download Reviewer PDF
+                  </button>
+                )}
+                <button onClick={handleCopy}
+                  className="px-4 py-2 rounded-xl bg-[var(--bg-secondary)] hover:bg-sky-500/10 text-sm font-medium border border-[var(--glass-border)] transition-all">Copy</button>
+              </div>
             </div>
-            <div className="flex gap-2">
-              <button onClick={handleGenerateFlashcards}
-                className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#60C5FF] to-[#38BDF8] text-white text-sm font-medium transition-all hover:shadow-lg">Generate Flashcards</button>
-              <button onClick={handleCopy}
-                className="px-4 py-2 rounded-xl bg-[var(--bg-secondary)] hover:bg-sky-500/10 text-sm font-medium border border-[var(--glass-border)] transition-all">Copy</button>
-            </div>
-          </div>
+          </motion.div>
+
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {sections.map((section) => (
               <SectionCard key={section.key} sectionKey={section.key} icon={section.icon} title={section.title} content={result[section.key]} />
             ))}
           </div>
+
+          {result.flashcards?.length > 0 && (
+            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="glass-card p-6">
+              <div className="flex items-center gap-3 mb-4">
+                <span className="text-2xl">🃏</span>
+                <div>
+                  <h3 className="font-bold">Flashcards</h3>
+                  <p className="text-xs text-[var(--text-secondary)]">Tap a card to reveal the answer</p>
+                </div>
+              </div>
+              <FlashcardList flashcards={result.flashcards} />
+            </motion.div>
+          )}
+
+          {result.quizQuestions?.length > 0 && (
+            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="glass-card p-6">
+              <div className="flex items-center gap-3 mb-4">
+                <span className="text-2xl">📝</span>
+                <div>
+                  <h3 className="font-bold">AI Quiz</h3>
+                  <p className="text-xs text-[var(--text-secondary)]">Generated from your document</p>
+                </div>
+              </div>
+              <QuizList questions={result.quizQuestions} />
+            </motion.div>
+          )}
         </div>
       )}
 
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="glass-card p-6">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold">History</h2>
+          <h2 className="text-lg font-semibold">Study History</h2>
           <button onClick={fetchHistory} className="text-sm text-sky-500 hover:text-sky-400 font-medium transition-colors">Refresh</button>
         </div>
         <HistoryList history={history} loading={historyLoading} onRefresh={fetchHistory} onSelect={handleSelectReviewer} />

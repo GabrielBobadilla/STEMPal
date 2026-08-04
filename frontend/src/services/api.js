@@ -61,9 +61,13 @@ export const noteAPI = {
 
 export const reviewerAPI = {
   generate: (data) => api.post('/reviewers/generate', data),
+  uploadReviewer: (formData) => api.post('/reviewers/upload-reviewer', formData, { headers: { 'Content-Type': 'multipart/form-data' } }),
+  generateFromText: (data) => api.post('/reviewers/from-text', data),
   getAll: () => api.get('/reviewers'),
   get: (id) => api.get(`/reviewers/${id}`),
   delete: (id) => api.delete(`/reviewers/${id}`),
+  regenerate: (id) => api.post(`/reviewers/${id}/regenerate`),
+  download: (id) => api.get(`/reviewers/${id}/download`, { responseType: 'blob' }),
   formulas: (data) => api.post('/reviewers/formulas', data),
   keyTerms: (data) => api.post('/reviewers/key-terms', data)
 };

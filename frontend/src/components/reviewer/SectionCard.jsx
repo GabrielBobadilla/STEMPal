@@ -4,7 +4,10 @@ import { motion } from 'framer-motion';
 const sectionStyles = {
   summary: { gradient: 'from-sky-400/20 to-blue-500/10', icon: '📝', accent: 'border-l-sky-400' },
   key_concepts: { gradient: 'from-violet-400/20 to-purple-500/10', icon: '💡', accent: 'border-l-violet-400' },
+  keyConcepts: { gradient: 'from-violet-400/20 to-purple-500/10', icon: '💡', accent: 'border-l-violet-400' },
   definitions: { gradient: 'from-emerald-400/20 to-green-500/10', icon: '📖', accent: 'border-l-emerald-400' },
+  topicSummaries: { gradient: 'from-cyan-400/20 to-sky-500/10', icon: '🧩', accent: 'border-l-cyan-400' },
+  topic_summaries: { gradient: 'from-cyan-400/20 to-sky-500/10', icon: '🧩', accent: 'border-l-cyan-400' },
   formula_sheet: { gradient: 'from-amber-400/20 to-orange-500/10', icon: '📐', accent: 'border-l-amber-400' },
   formulas: { gradient: 'from-amber-400/20 to-orange-500/10', icon: '📐', accent: 'border-l-amber-400' },
   practice_questions: { gradient: 'from-rose-400/20 to-pink-500/10', icon: '✍️', accent: 'border-l-rose-400' },
@@ -27,12 +30,13 @@ function renderContent(data) {
                   {item.mistake && <span className="font-semibold text-primary-400">{item.mistake}</span>}
                   {item.name && <span className="font-semibold text-primary-400">{item.name}</span>}
                   {item.topic && <span className="font-semibold text-primary-400">{item.topic}</span>}
-                  {(item.definition || item.answer || item.correction || item.description || item.explanation) && (
+                  {(item.definition || item.answer || item.correction || item.description || item.explanation || item.summary) && (
                     <div className="mt-0.5">
                       {item.definition && <p>{item.definition}</p>}
                       {item.answer && <p className="text-green-400">✓ {item.answer}</p>}
                       {item.correction && <p className="text-green-400">{item.correction}</p>}
                       {item.description && <p>{item.description}</p>}
+                      {item.summary && <p>{item.summary}</p>}
                       {item.explanation && <p className="text-[var(--text-secondary)] text-xs mt-1">{item.explanation}</p>}
                     </div>
                   )}

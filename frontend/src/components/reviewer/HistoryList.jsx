@@ -7,6 +7,7 @@ const typeMeta = {
   basic: { icon: '📋', label: 'Basic', color: 'bg-sky-500/20 text-sky-400' },
   detailed: { icon: '📚', label: 'Detailed', color: 'bg-violet-500/20 text-violet-400' },
   exam: { icon: '🎯', label: 'Exam', color: 'bg-amber-500/20 text-amber-400' },
+  pdf: { icon: '📄', label: 'PDF', color: 'bg-emerald-500/20 text-emerald-400' },
 };
 
 const HistoryList = ({ history, loading, onRefresh, onSelect }) => {
@@ -70,7 +71,13 @@ const HistoryList = ({ history, loading, onRefresh, onSelect }) => {
             <div className="flex-1 min-w-0">
               <p className="font-medium text-sm truncate">{item.topic || item.title || 'Untitled'}</p>
               <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
-                <span className={`px-1.5 py-0.5 rounded ${meta.color} text-[10px]`}>{meta.label}</span>
+                {item.kind === 'pdf' ? (
+                  <span className={`px-1.5 py-0.5 rounded ${meta.color} text-[10px]`}>
+                    {item.difficulty || 'PDF'}
+                  </span>
+                ) : (
+                  <span className={`px-1.5 py-0.5 rounded ${meta.color} text-[10px]`}>{meta.label}</span>
+                )}
                 <span>•</span>
                 <span>{item.created_at ? new Date(item.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : ''}</span>
               </div>
