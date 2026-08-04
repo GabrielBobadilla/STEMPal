@@ -1,13 +1,7 @@
-const http = require('http');
-const { Server } = require('socket.io');
 const app = require('./app');
+const attachSocketIO = require('./socket/setup');
 
-const server = http.createServer(app);
-const io = new Server(server, {
-  cors: { origin: process.env.FRONTEND_URL || true, credentials: true },
-});
-const setupSocketHandlers = require('./socket/handlers');
-setupSocketHandlers(io);
+const { server, io } = attachSocketIO(app);
 
 const PORT = process.env.PORT || 5000;
 server.listen(PORT, () => {

@@ -45,7 +45,7 @@ const Multiplayer = () => {
 
   const connectSocket = useCallback((code) => {
     if (socketRef.current) socketRef.current.disconnect();
-    const socket = io(SOCKET_URL);
+    const socket = io(SOCKET_URL, { transports: ['websocket'] });
     socketRef.current = socket;
     socket.emit('join-room', { roomCode: code, user: { id: user.id, fullname: user.fullname } });
     socket.on('room-update', (data) => { setPlayers(data.players); setQuizState(data.quizState); });

@@ -323,7 +323,7 @@ const Crossword = () => {
   // Multiplayer socket setup
   const connectMultiplayer = useCallback((code) => {
     if (socketRef.current) socketRef.current.disconnect();
-    const socket = io(SOCKET_URL);
+    const socket = io(SOCKET_URL, { transports: ['websocket'] });
     socketRef.current = socket;
 
     socket.on('crossword-room-update', (data) => {
@@ -391,7 +391,7 @@ const Crossword = () => {
     }
     setLoading(true);
     try {
-      const socket = io(SOCKET_URL);
+      const socket = io(SOCKET_URL, { transports: ['websocket'] });
       socketRef.current = socket;
 
       socket.emit('create-crossword-room', {
@@ -444,7 +444,7 @@ const Crossword = () => {
 
   const handleJoinMultiplayerRoom = () => {
     if (!mpJoinCode.trim()) return toast.error('Enter a room code');
-    const socket = io(SOCKET_URL);
+    const socket = io(SOCKET_URL, { transports: ['websocket'] });
     socketRef.current = socket;
     socket.emit('join-crossword-room', {
       roomCode: mpJoinCode.toUpperCase(),
