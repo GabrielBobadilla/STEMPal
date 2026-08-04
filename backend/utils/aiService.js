@@ -1,4 +1,4 @@
-const { generateContent, generateJSON } = require('../config/gemini');
+const { generateContent, generateJSON, parseJSON } = require('../config/gemini');
 
 const SYSTEM_TUTOR = 'STEM tutor. Generate original content. Return valid JSON only.';
 
@@ -9,44 +9,10 @@ const parseAIJson = (text) => {
     throw new Error('AI returned empty or invalid response');
   }
 
-  let cleaned = text.replace(/```json|```/g, '').trim();
-
-  const firstBracket = cleaned.indexOf('[');
-  const firstBrace = cleaned.indexOf('{');
-
-  let startIdx = -1;
-  if (firstBracket >= 0 && firstBrace >= 0) {
-    startIdx = Math.min(firstBracket, firstBrace);
-  } else if (firstBracket >= 0) {
-    startIdx = firstBracket;
-  } else if (firstBrace >= 0) {
-    startIdx = firstBrace;
-  }
-
-  if (startIdx >= 0) {
-    cleaned = cleaned.substring(startIdx);
-  }
-
-  const lastBracket = cleaned.lastIndexOf(']');
-  const lastBrace = cleaned.lastIndexOf('}');
-  let endIdx = -1;
-  if (lastBracket >= 0 && lastBrace >= 0) {
-    endIdx = Math.max(lastBracket, lastBrace) + 1;
-  } else if (lastBracket >= 0) {
-    endIdx = lastBracket + 1;
-  } else if (lastBrace >= 0) {
-    endIdx = lastBrace + 1;
-  }
-
-  if (endIdx > startIdx) {
-    cleaned = cleaned.substring(0, endIdx);
-  }
-
   try {
-    return JSON.parse(cleaned);
+    return parseJSON(text);
   } catch (e) {
     console.error('JSON parse failed. Raw text (first 500 chars):', text.substring(0, 500));
-    console.error('Cleaned text (first 500 chars):', cleaned.substring(0, 500));
     throw new Error(`AI returned invalid JSON. Please try again. Details: ${e.message}`);
   }
 };

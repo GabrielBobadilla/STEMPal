@@ -68,7 +68,61 @@ const generateJSON = async (prompt, systemInstruction = '') => {
     throw new Error('Gemini returned an empty response.');
   }
 
-  return JSON.parse(text);
+  return parseJSON(text);
 };
 
-module.exports = { generateContent, generateJSON };
+const extractAndRepairJSON = (text) => {
+  let cleaned = String(text)
+    .replace(/```json/gi, '')
+    .replace(/```/g, '')
+    .trim();
+
+  const firstBracket = cleaned.indexOf('[');
+  const firstBrace = cleaned.indexOf('{');
+  let startIdx = -1;
+  if (firstBracket >= 0 && firstBrace >= 0) startIdx = Math.min(firstBracket, firstBrace);
+  else if (firstBracket >= 0) startIdx = firstBracket;
+  else if (firstBrace >= 0) startIdx = firstBrace;
+  if (startIdx >= 0) cleaned = cleaned.substring(startIdx);
+
+  const lastBracket = cleaned.lastIndexOf(']');
+  const lastBrace = cleaned.lastIndexOf('}');
+  let endIdx = -1;
+  if (lastBracket >= 0 && lastBrace >= 0) endIdx = Math.max(lastBracket, lastBrace) + 1;
+  else if (lastBracket >= 0) endIdx = lastBracket + 1;
+  else if (lastBrace >= 0) endIdx = lastBrace + 1;
+  if (endIdx > startIdx) cleaned = cleaned.substring(0, endIdx);
+
+  let result = '';
+  let inString = false;
+  let escaped = false;
+  for (let i = 0; i < cleaned.length; i++) {
+    const ch = cleaned[i];
+    if (inString) {
+      if (escaped) { result += ch; escaped = false; continue; }
+      if (ch === '\\') { escaped = true; result += ch; continue; }
+      if (ch === '"') { inString = false; result += ch; continue; }
+      if (ch === '\n' || ch === '\r') { result += '\\n'; continue; }
+      if (ch === '\t') { result += '\\t'; continue; }
+      result += ch;
+    } else {
+      if (ch === '"') inString = true;
+      result += ch;
+    }
+  }
+  return result;
+};
+
+const parseJSON = (text) => {
+  try {
+    return JSON.parse(text);
+  } catch (e) {
+    try {
+      return JSON.parse(extractAndRepairJSON(text));
+    } catch (e2) {
+      throw new Error(`AI returned invalid JSON. Details: ${e2.message}`);
+    }
+  }
+};
+
+module.exports = { generateContent, generateJSON, parseJSON };
