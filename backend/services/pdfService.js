@@ -5,6 +5,18 @@ const utilPdfService = require('../utils/pdfService');
 let pdfjs = null;
 try { pdfjs = require('pdfjs-dist/legacy/build/pdf.js'); } catch (e) { try { pdfjs = require('pdfjs-dist'); } catch (e2) { pdfjs = null; } }
 
+if (pdfjs && typeof globalThis.pdfjsWorker === 'undefined') {
+  try {
+    const { WorkerMessageHandler } = require('pdfjs-dist/legacy/build/pdf.worker.js');
+    if (WorkerMessageHandler) globalThis.pdfjsWorker = { WorkerMessageHandler };
+  } catch (e) {
+    try {
+      const { WorkerMessageHandler } = require('pdfjs-dist/build/pdf.worker.js');
+      if (WorkerMessageHandler) globalThis.pdfjsWorker = { WorkerMessageHandler };
+    } catch (e2) { /* worker not bundled; pdf.js may fall back to its own loader */ }
+  }
+}
+
 const MAX_SIZE = 20 * 1024 * 1024;
 const ALLOWED_EXTENSIONS = ['.pdf'];
 
