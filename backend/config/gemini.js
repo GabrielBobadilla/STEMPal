@@ -113,13 +113,24 @@ const extractAndRepairJSON = (text) => {
   return result;
 };
 
+let jsonRepair = null;
+try { const m = require('jsonrepair'); jsonRepair = m.jsonrepair || m.repair || m; } catch (e) { jsonRepair = null; }
+
 const parseJSON = (text) => {
   try {
     return JSON.parse(text);
-  } catch (e) {
+  } catch (e1) {
+    const repaired = extractAndRepairJSON(text);
     try {
-      return JSON.parse(extractAndRepairJSON(text));
+      return JSON.parse(repaired);
     } catch (e2) {
+      if (jsonRepair) {
+        try {
+          return JSON.parse(jsonRepair(repaired));
+        } catch (e3) {
+          throw new Error(`AI returned invalid JSON. Details: ${e3.message}`);
+        }
+      }
       throw new Error(`AI returned invalid JSON. Details: ${e2.message}`);
     }
   }
