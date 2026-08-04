@@ -26,21 +26,25 @@ const awardXp = async (userId, xp, reason) => {
   }
 };
 
-const mapReviewerRow = (row) => ({
-  id: row.id,
-  fileName: row.file_name,
-  fileSize: row.file_size,
-  uploadedDate: row.created_at,
-  originalText: row.original_text,
-  summary: row.summary,
-  keyConcepts: row.key_concepts || [],
-  definitions: row.definitions || [],
-  topicSummaries: row.topic_summaries || [],
-  flashcards: row.flashcards || [],
-  quizQuestions: row.quiz_questions || [],
-  difficulty: row.difficulty || 'Medium',
-  content: row.content,
-});
+const mapReviewerRow = (row) => {
+  const c = row.content || {};
+  const isPdf = row.reviewer_type === 'pdf';
+  return {
+    id: row.id,
+    kind: isPdf ? 'pdf' : 'topic',
+    fileName: isPdf ? (row.title || c.fileName || '') : '',
+    uploadedDate: row.created_at,
+    summary: c.summary || '',
+    keyConcepts: c.keyConcepts || [],
+    definitions: c.definitions || [],
+    topicSummaries: c.topicSummaries || [],
+    flashcards: c.flashcards || [],
+    quizQuestions: c.quizQuestions || [],
+    difficulty: c.difficulty || 'Medium',
+    originalText: c.originalText || '',
+    content: row.content,
+  };
+};
 
 const uploadReviewer = async (req, res) => {
   try {
@@ -58,10 +62,11 @@ const uploadReviewer = async (req, res) => {
     const fileHash = pdfService.computeHash(req.file.buffer);
 
     const { data: cached } = await supabase
-      .from('reviewers')
+      .from('generated_reviewers')
       .select('*')
       .eq('user_id', req.user.id)
-      .eq('file_hash', fileHash)
+      .eq('reviewer_type', 'pdf')
+      .eq('content->>fileHash', fileHash)
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle();
@@ -87,23 +92,29 @@ const uploadReviewer = async (req, res) => {
 
     const aiResult = await geminiService.generateReviewerFromDocument(originalText);
 
-    const { data: row, error: insertError } = await supabase.from('reviewers').insert({
-      user_id: req.user.id,
-      file_name: fileName,
-      file_path: filePath,
-      file_size: req.file.size,
-      file_hash: fileHash,
-      original_text: originalText,
+    const content = {
+      source: 'pdf',
+      fileName,
+      filePath,
+      fileSize: req.file.size,
+      fileHash,
+      originalText,
       summary: aiResult.summary,
-      key_concepts: aiResult.keyConcepts,
+      keyConcepts: aiResult.keyConcepts,
       definitions: aiResult.definitions,
-      topic_summaries: aiResult.topicSummaries,
+      topicSummaries: aiResult.topicSummaries,
       flashcards: aiResult.flashcards,
-      quiz_questions: aiResult.quizQuestions,
+      quizQuestions: aiResult.quizQuestions,
       difficulty: aiResult.difficulty,
-      content: aiResult,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
+    };
+
+    const { data: row, error: insertError } = await supabase.from('generated_reviewers').insert({
+      user_id: req.user.id,
+      title: fileName,
+      topic: fileName,
+      reviewer_type: 'pdf',
+      content,
+      created_at: new Date().toISOString()
     }).select().single();
     if (insertError) throw insertError;
 
@@ -123,30 +134,30 @@ const uploadReviewer = async (req, res) => {
 
 const regenerateReviewer = async (req, res) => {
   try {
-    const { data: row } = await supabase.from('reviewers').select('*').eq('id', req.params.id).single();
+    const { data: row } = await supabase
+      .from('generated_reviewers')
+      .select('*')
+      .eq('id', req.params.id)
+      .single();
     if (!row || row.user_id !== req.user.id) {
       return res.status(404).json({ message: 'Reviewer not found.' });
     }
-    if (!row.original_text) {
-      return res.status(400).json({ message: 'No extracted text available to regenerate from.' });
+    if (row.reviewer_type !== 'pdf' || !row.content?.originalText) {
+      return res.status(400).json({ message: 'No extracted document text available to regenerate from.' });
     }
 
-    const aiResult = await geminiService.generateReviewerFromDocument(row.original_text);
+    const aiResult = await geminiService.generateReviewerFromDocument(row.content.originalText);
+    const content = { ...row.content, ...aiResult };
 
-    const { data: updated, error } = await supabase.from('reviewers').update({
-      summary: aiResult.summary,
-      key_concepts: aiResult.keyConcepts,
-      definitions: aiResult.definitions,
-      topic_summaries: aiResult.topicSummaries,
-      flashcards: aiResult.flashcards,
-      quiz_questions: aiResult.quizQuestions,
-      difficulty: aiResult.difficulty,
-      content: aiResult,
-      updated_at: new Date().toISOString()
-    }).eq('id', row.id).select().single();
+    const { data: updated, error } = await supabase
+      .from('generated_reviewers')
+      .update({ content })
+      .eq('id', row.id)
+      .select()
+      .single();
     if (error) throw error;
 
-    await awardXp(req.user.id, 10, `Regenerated AI reviewer for ${row.file_name}`);
+    await awardXp(req.user.id, 10, `Regenerated AI reviewer for ${row.title || row.file_name || ''}`);
 
     res.json({ message: 'Reviewer regenerated.', id: updated.id, reviewer: mapReviewerRow(updated) });
   } catch (error) {
@@ -157,27 +168,31 @@ const regenerateReviewer = async (req, res) => {
 
 const downloadReviewerPDF = async (req, res) => {
   try {
-    const { data: row } = await supabase.from('reviewers').select('*').eq('id', req.params.id).single();
+    const { data: row } = await supabase
+      .from('generated_reviewers')
+      .select('*')
+      .eq('id', req.params.id)
+      .single();
     if (!row || row.user_id !== req.user.id) {
       return res.status(404).json({ message: 'Reviewer not found.' });
     }
 
-    const reviewer = mapReviewerRow(row);
+    const c = row.content || {};
     const content = {
-      'Document': reviewer.fileName || 'Untitled',
-      'Summary': reviewer.summary,
-      'Key Concepts': reviewer.keyConcepts,
-      'Definitions': reviewer.definitions,
-      'Topic Summaries': reviewer.topicSummaries,
-      'Flashcards': reviewer.flashcards,
-      'AI Quiz': reviewer.quizQuestions,
-      'Difficulty Level': reviewer.difficulty,
+      'Document': c.fileName || row.title || 'Untitled',
+      'Summary': c.summary || '',
+      'Key Concepts': c.keyConcepts || [],
+      'Definitions': c.definitions || [],
+      'Topic Summaries': c.topicSummaries || [],
+      'Flashcards': c.flashcards || [],
+      'AI Quiz': c.quizQuestions || [],
+      'Difficulty Level': c.difficulty || 'Medium',
     };
 
     const outputPath = path.join(os.tmpdir(), `stempal-reviewer-${row.id}.pdf`);
     await pdfService.generatePDFReviewer(content, outputPath);
 
-    const safeName = (reviewer.fileName || 'reviewer').replace(/[^a-zA-Z0-9-_ ]/g, '').replace(/\s+/g, '_');
+    const safeName = (c.fileName || row.title || 'reviewer').replace(/[^a-zA-Z0-9-_ ]/g, '').replace(/\s+/g, '_');
     res.download(outputPath, `${safeName || 'reviewer'}-AI-Reviewer.pdf`, () => {
       fs.unlink(outputPath, () => {});
     });
@@ -196,20 +211,20 @@ const generateFromText = async (req, res) => {
 
     const aiResult = await geminiService.generateReviewerFromDocument(content);
 
-    const { data: row, error } = await supabase.from('reviewers').insert({
+    const reviewerContent = {
+      source: 'scan',
+      fileName: title || 'Scanned Document',
+      originalText: content,
+      ...aiResult,
+    };
+
+    const { data: row, error } = await supabase.from('generated_reviewers').insert({
       user_id: req.user.id,
-      file_name: title || 'Scanned Document',
-      original_text: content,
-      summary: aiResult.summary,
-      key_concepts: aiResult.keyConcepts,
-      definitions: aiResult.definitions,
-      topic_summaries: aiResult.topicSummaries,
-      flashcards: aiResult.flashcards,
-      quiz_questions: aiResult.quizQuestions,
-      difficulty: aiResult.difficulty,
-      content: aiResult,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
+      title: title || 'Scanned Document',
+      topic: title || 'Scanned Document',
+      reviewer_type: 'pdf',
+      content: reviewerContent,
+      created_at: new Date().toISOString()
     }).select().single();
     if (error) throw error;
 
@@ -250,42 +265,28 @@ const generateReviewer = async (req, res) => {
 
 const getReviewers = async (req, res) => {
   try {
-    const [topicRes, pdfRes] = await Promise.all([
-      supabase
-        .from('generated_reviewers')
-        .select('id, title, topic, reviewer_type, created_at')
-        .eq('user_id', req.user.id),
-      supabase
-        .from('reviewers')
-        .select('id, file_name, difficulty, created_at')
-        .eq('user_id', req.user.id)
-    ]);
+    const { data: rows, error } = await supabase
+      .from('generated_reviewers')
+      .select('*')
+      .eq('user_id', req.user.id)
+      .order('created_at', { ascending: false });
+    if (error) throw error;
 
-    const topicItems = (topicRes.data || []).map(data => ({
-      id: data.id,
-      title: data.title,
-      topic: data.topic,
-      reviewer_type: data.reviewer_type,
-      created_at: data.created_at,
-      kind: 'topic'
-    }));
+    const items = (rows || []).map(data => {
+      const c = data.content || {};
+      const isPdf = data.reviewer_type === 'pdf';
+      return {
+        id: data.id,
+        title: data.title,
+        topic: data.topic,
+        reviewer_type: data.reviewer_type,
+        difficulty: isPdf ? c.difficulty : undefined,
+        created_at: data.created_at,
+        kind: isPdf ? 'pdf' : 'topic',
+      };
+    });
 
-    const pdfItems = (pdfRes.data || []).map(data => ({
-      id: data.id,
-      title: data.file_name,
-      topic: data.file_name,
-      reviewer_type: 'pdf',
-      reviewer_type_label: 'PDF',
-      difficulty: data.difficulty,
-      created_at: data.created_at,
-      kind: 'pdf'
-    }));
-
-    const merged = [...pdfItems, ...topicItems].sort(
-      (a, b) => new Date(b.created_at) - new Date(a.created_at)
-    );
-
-    res.json(merged);
+    res.json(items);
   } catch (error) {
     console.error('Get reviewers error:', error.message);
     res.status(500).json({ message: 'Server error.' });
@@ -294,16 +295,6 @@ const getReviewers = async (req, res) => {
 
 const getReviewer = async (req, res) => {
   try {
-    const { data: pdfRow } = await supabase
-      .from('reviewers')
-      .select('*')
-      .eq('id', req.params.id)
-      .maybeSingle();
-
-    if (pdfRow && pdfRow.user_id === req.user.id) {
-      return res.json(mapReviewerRow(pdfRow));
-    }
-
     const { data, error } = await supabase
       .from('generated_reviewers')
       .select('*')
@@ -311,6 +302,9 @@ const getReviewer = async (req, res) => {
       .single();
     if (error || !data || data.user_id !== req.user.id) {
       return res.status(404).json({ message: 'Reviewer not found.' });
+    }
+    if (data.reviewer_type === 'pdf') {
+      return res.json(mapReviewerRow(data));
     }
     res.json({ ...data, kind: 'topic' });
   } catch (error) {
@@ -321,30 +315,19 @@ const getReviewer = async (req, res) => {
 
 const deleteReviewer = async (req, res) => {
   try {
-    const { data: pdfRow } = await supabase
-      .from('reviewers')
-      .select('user_id, file_path')
-      .eq('id', req.params.id)
-      .maybeSingle();
-
-    if (pdfRow && pdfRow.user_id === req.user.id) {
-      if (pdfRow.file_path) {
-        try {
-          const { deleteFile } = require('../middleware/upload');
-          await deleteFile(pdfRow.file_path, 'reviewers');
-        } catch (e) { console.warn('Storage delete failed:', e.message); }
-      }
-      await supabase.from('reviewers').delete().eq('id', req.params.id);
-      return res.json({ message: 'Reviewer deleted.' });
-    }
-
     const { data: existing } = await supabase
       .from('generated_reviewers')
-      .select('user_id')
+      .select('*')
       .eq('id', req.params.id)
       .single();
     if (!existing || existing.user_id !== req.user.id) {
       return res.status(404).json({ message: 'Reviewer not found.' });
+    }
+    if (existing.content?.filePath) {
+      try {
+        const { deleteFile } = require('../middleware/upload');
+        await deleteFile(existing.content.filePath, 'reviewers');
+      } catch (e) { console.warn('Storage delete failed:', e.message); }
     }
     await supabase.from('generated_reviewers').delete().eq('id', req.params.id);
     res.json({ message: 'Reviewer deleted.' });
