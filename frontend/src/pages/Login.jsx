@@ -31,7 +31,7 @@ const Login = () => {
         navigate('/preferences');
       }
     } catch (err) {
-      const message = err.response?.data?.message || 'Cannot connect to server. Make sure the backend is running.';
+      const message = err?.response?.data?.message || (err?.status || err?.code ? err.message : 'Cannot connect to server. Make sure the backend is running.');
       toast.error(message);
     } finally {
       setLoading(false);

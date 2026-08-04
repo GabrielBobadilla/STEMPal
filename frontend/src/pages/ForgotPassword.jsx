@@ -22,7 +22,7 @@ const ForgotPassword = () => {
       setSent(true);
       toast.success('Password reset link sent to your email!');
     } catch (err) {
-      const message = err.response?.data?.message || 'Failed to send reset link. Please try again.';
+      const message = err?.response?.data?.message || (err?.status || err?.code ? err.message : 'Failed to send reset link. Please try again.');
       toast.error(message);
     } finally {
       setLoading(false);

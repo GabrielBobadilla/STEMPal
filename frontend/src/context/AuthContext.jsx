@@ -107,7 +107,11 @@ export const AuthProvider = ({ children }) => {
     });
     if (error) throw error;
 
-    try { localStorage.setItem('token', data.session?.access_token || ''); } catch {}
+    if (!data.session) {
+      return { pendingConfirmation: true };
+    }
+
+    try { localStorage.setItem('token', data.session.access_token || ''); } catch {}
 
     await fetch(`${process.env.REACT_APP_API_URL || (process.env.NODE_ENV === 'development' ? 'http://localhost:5000/api' : '/api')}/auth/register`, {
       method: 'POST',

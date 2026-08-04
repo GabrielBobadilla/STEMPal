@@ -84,11 +84,16 @@ const Register = () => {
 
     setLoading(true);
     try {
-      await register({ fullname, email, phone, password });
-      toast.success('Account created successfully!');
-      navigate('/preferences');
+      const result = await register({ fullname, email, phone, password });
+      if (result?.pendingConfirmation) {
+        toast.info('Account created! Check your email to confirm, then sign in.');
+        navigate('/login');
+      } else {
+        toast.success('Account created successfully!');
+        navigate('/preferences');
+      }
     } catch (err) {
-      const message = err.response?.data?.message || 'Registration failed. Please try again.';
+      const message = err?.response?.data?.message || (err?.status || err?.code ? err.message : 'Registration failed. Please try again.');
       toast.error(message);
     } finally {
       setLoading(false);
