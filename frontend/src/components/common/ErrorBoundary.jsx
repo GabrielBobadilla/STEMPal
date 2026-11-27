@@ -17,9 +17,9 @@ export default class ErrorBoundary extends React.Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen flex items-center justify-center p-4" style={{ background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)' }}>
+        <div className="app-loading">
           <div className="glass-card p-8 max-w-md w-full text-center">
-            <div className="text-5xl mb-4">⚠️</div>
+            <div className="w-14 h-14 mx-auto mb-5 rounded-2xl hero-gradient flex items-center justify-center text-2xl text-white shadow-lg">!</div>
             <h1 className="text-2xl font-bold text-[var(--text-primary)] mb-2">Something went wrong</h1>
             <p className="text-[var(--text-secondary)] mb-6 text-sm">
               An unexpected error occurred. Please try refreshing the page.

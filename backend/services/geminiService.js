@@ -1,8 +1,40 @@
-const { generateJSON } = require('../config/gemini');
+const { generateJSON, generateContentFromParts } = require('../config/gemini');
 
 const SYSTEM_REVIEWER = 'Educational AI assistant. Analyze the uploaded study material and generate an original, accurate reviewer. Return valid JSON only, no markdown.';
 
 const MAX_CONTENT_LENGTH = 20000;
+const MAX_PDF_BYTES = 12 * 1024 * 1024;
+
+/**
+ * Read a PDF (including scanned/image-only pages) with Gemini's document
+ * vision. Used when a PDF has no embedded text layer.
+ */
+const extractTextFromPDFBuffer = async (buffer) => {
+  if (!buffer || !buffer.length) throw new Error('No PDF data was provided.');
+  if (buffer.length > MAX_PDF_BYTES) {
+    throw new Error('This scanned PDF is too large for AI reading (12 MB limit). Please upload a smaller PDF.');
+  }
+
+  const parts = [
+    {
+      text: 'Transcribe all readable text from this document, including text inside images or scans. Keep the original order, headings, bullets and wording. Return only the transcribed text, with no introduction or commentary.',
+    },
+    {
+      inlineData: {
+        mimeType: 'application/pdf',
+        data: Buffer.from(buffer).toString('base64'),
+      },
+    },
+  ];
+
+  const text = await generateContentFromParts(
+    parts,
+    'You are an accurate document transcription assistant. Read text from PDFs and scanned images.',
+    { temperature: 0.1, maxOutputTokens: 8192 }
+  );
+
+  return String(text).trim();
+};
 
 const buildReviewerPrompt = (content) => {
   const truncated = content.substring(0, MAX_CONTENT_LENGTH);
@@ -91,4 +123,11 @@ const generateReviewerFromTopic = async (topic, type = 'basic') => {
   return normalizeReviewer(result);
 };
 
-module.exports = { generateReviewerFromDocument, generateReviewerFromTopic, normalizeReviewer, buildReviewerPrompt, buildTopicReviewerPrompt };
+module.exports = {
+  generateReviewerFromDocument,
+  generateReviewerFromTopic,
+  extractTextFromPDFBuffer,
+  normalizeReviewer,
+  buildReviewerPrompt,
+  buildTopicReviewerPrompt,
+};

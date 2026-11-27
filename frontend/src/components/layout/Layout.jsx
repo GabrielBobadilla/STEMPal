@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { FiGrid, FiCpu, FiLayers, FiHelpCircle, FiUsers, FiClock, FiGrid as FiGridIcon, FiCoffee, FiRefreshCw, FiUser, FiStar, FiLogOut, FiChevronLeft, FiMenu } from 'react-icons/fi';
+import { useTheme } from '../../context/ThemeContext';
+import { FiGrid, FiCpu, FiLayers, FiHelpCircle, FiUsers, FiClock, FiGrid as FiGridIcon, FiCoffee, FiRefreshCw, FiStar, FiLogOut, FiChevronLeft, FiMenu, FiSun, FiMoon, FiZap } from 'react-icons/fi';
 
 const navSections = [
   {
@@ -40,6 +41,7 @@ const Layout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const { user, logout } = useAuth();
+  const { darkMode, toggleTheme } = useTheme();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -79,9 +81,11 @@ const Layout = () => {
           {/* ── Gemini AI Branding ── */}
           {!collapsed && (
             <div className="px-5 mt-1 mb-3 transition-opacity duration-300">
-              <p className="text-[10px] text-[#60C5FF]/70 text-center tracking-wide">
-                ✨ Powered by Google Gemini AI
-              </p>
+              <div className="pill justify-center !py-1.5 !text-[10px]">
+                <span className="pill-dot" />
+                <FiZap className="w-3 h-3 text-[var(--primary)]" />
+                Powered by Google Gemini AI
+              </div>
             </div>
           )}
 
@@ -122,10 +126,16 @@ const Layout = () => {
             ))}
           </nav>
 
-          {/* ── Collapse Toggle (Desktop) ── */}
-          <div className={`hidden lg:flex border-t border-[var(--glass-border)] ${collapsed ? 'px-2 py-3 justify-center' : 'px-4 py-3 justify-end'}`}>
+          {/* ── Theme + Collapse Toggles (Desktop) ── */}
+          <div className={`hidden lg:flex items-center border-t border-[var(--glass-border)] ${collapsed ? 'px-2 py-3 flex-col gap-2' : 'px-4 py-3 justify-between'}`}>
+            <button onClick={toggleTheme}
+              title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)]/70 hover:text-[var(--primary)] transition-all">
+              {darkMode ? <FiSun className="w-4 h-4" /> : <FiMoon className="w-4 h-4" />}
+            </button>
             <button onClick={() => setCollapsed(!collapsed)}
-              className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)]/60 hover:text-[var(--text-primary)] transition-all">
+              title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)]/70 hover:text-[var(--text-primary)] transition-all">
               {collapsed ? <FiMenu className="w-4 h-4" /> : <FiChevronLeft className="w-4 h-4" />}
             </button>
           </div>
@@ -164,14 +174,24 @@ const Layout = () => {
       </aside>
 
       <div className="flex-1 min-h-screen">
-        <button onClick={() => setSidebarOpen(true)}
-          className="lg:hidden fixed top-4 left-4 z-30 w-10 h-10 rounded-xl glass flex items-center justify-center hover:shadow-lg transition-all">
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-          </svg>
-        </button>
-        <main className="p-4 lg:p-6">
-          <Outlet />
+        <div className="lg:hidden fixed top-4 left-4 z-30 flex gap-2">
+          <button onClick={() => setSidebarOpen(true)}
+            aria-label="Open menu"
+            className="w-10 h-10 rounded-xl glass flex items-center justify-center hover:shadow-lg transition-all">
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+          <button onClick={toggleTheme}
+            aria-label="Toggle theme"
+            className="w-10 h-10 rounded-xl glass flex items-center justify-center hover:shadow-lg transition-all">
+            {darkMode ? <FiSun className="w-4 h-4" /> : <FiMoon className="w-4 h-4" />}
+          </button>
+        </div>
+        <main className="p-4 sm:p-5 lg:p-7">
+          <div className="app-container animate-fade-in">
+            <Outlet />
+          </div>
         </main>
       </div>
     </div>

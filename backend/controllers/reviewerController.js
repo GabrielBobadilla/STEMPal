@@ -88,12 +88,26 @@ const uploadReviewer = async (req, res) => {
       return res.status(500).json({ message: 'Failed to store PDF file.', detail: uploadErr.message });
     }
 
-    const originalText = await pdfService.extractText(req.file.buffer);
+    let originalText = await pdfService.extractText(req.file.buffer);
+    let extraction = 'text-layer';
+
+    // Scanned PDFs have no embedded text. Let Gemini read the pages directly
+    // (including images) instead of failing with "No document text".
+    if (!originalText || originalText.trim().length < 40) {
+      console.log('PDF has no usable text layer; using Gemini document vision.');
+      originalText = await geminiService.extractTextFromPDFBuffer(req.file.buffer);
+      extraction = 'gemini-vision';
+    }
+
+    if (!originalText || originalText.trim().length < 10) {
+      return res.status(422).json({ message: 'No readable text was found in this PDF. Try a clearer scan.' });
+    }
 
     const aiResult = await geminiService.generateReviewerFromDocument(originalText);
 
     const content = {
       source: 'pdf',
+      extraction,
       fileName,
       filePath,
       fileSize: req.file.size,

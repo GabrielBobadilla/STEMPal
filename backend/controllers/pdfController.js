@@ -1,7 +1,11 @@
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
 const supabase = require('../config/supabase');
 const { deleteFile, uploadToSupabase, getPublicUrl, createSignedUrl, extractStoragePath } = require('../middleware/upload');
 const pdfService = require('../utils/pdfService');
 const aiService = require('../utils/aiService');
+const geminiService = require('../services/geminiService');
 
 const uploadPDF = async (req, res) => {
   try {
@@ -48,29 +52,44 @@ const processPDF = async (req, res) => {
 
     let text = '';
     let ocrUsed = false;
+    let fileBuffer = null;
+
+    const downloadPDF = async () => {
+      if (fileBuffer) return fileBuffer;
+      if (!pdf.file_path) throw new Error('PDF file path is missing.');
+      const downloadUrl = pdf.file_path.startsWith('http')
+        ? pdf.file_path
+        : await createSignedUrl('pdfs', pdf.file_path, 600);
+      const response = await fetch(downloadUrl);
+      if (!response.ok) throw new Error(`Could not download PDF (${response.status}).`);
+      fileBuffer = Buffer.from(await response.arrayBuffer());
+      return fileBuffer;
+    };
 
     if (pdf.extracted_text) {
       text = pdf.extracted_text;
-    } else if (pdfService.extractTextWithOCR) {
+    } else if (pdfService.extractTextWithOCR && pdf.file_path) {
       try {
-        if (pdf.file_path) {
-          let downloadUrl;
-          if (pdf.file_path.startsWith('http')) {
-            downloadUrl = pdf.file_path;
-          } else {
-            downloadUrl = await createSignedUrl('pdfs', pdf.file_path, 600);
-          }
-          const response = await fetch(downloadUrl);
-          const buffer = Buffer.from(await response.arrayBuffer());
-          const tmpPath = `/tmp/${Date.now()}.pdf`;
-          require('fs').writeFileSync(tmpPath, buffer);
-          const result = await pdfService.extractTextWithOCR(tmpPath);
-          text = result.text;
-          ocrUsed = result.ocrUsed;
-          try { require('fs').unlinkSync(tmpPath); } catch {}
-        }
+        const buffer = await downloadPDF();
+        const tmpPath = path.join(os.tmpdir(), `stempal-pdf-${Date.now()}.pdf`);
+        fs.writeFileSync(tmpPath, buffer);
+        const result = await pdfService.extractTextWithOCR(tmpPath);
+        text = result.text;
+        ocrUsed = result.ocrUsed;
+        try { fs.unlinkSync(tmpPath); } catch {}
       } catch (e) {
-        console.warn('OCR failed, using stored text:', e.message);
+        console.warn('Local OCR failed, trying Gemini document vision:', e.message);
+      }
+    }
+
+    // Image-only PDFs/scans often defeat Tesseract. Gemini can read the PDF
+    // page images directly, so use it whenever local extraction came up empty.
+    if ((!text || text.trim().length < 40) && pdf.file_path) {
+      try {
+        text = await geminiService.extractTextFromPDFBuffer(await downloadPDF());
+        ocrUsed = true;
+      } catch (e) {
+        console.warn('Gemini document vision failed:', e.message);
       }
     }
 

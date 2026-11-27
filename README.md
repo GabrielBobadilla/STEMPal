@@ -189,7 +189,8 @@ DB_NAME=stempal
 JWT_SECRET=your_jwt_secret
 JWT_EXPIRES_IN=7d
 GEMINI_API_KEY=your_gemini_api_key
-GEMINI_MODEL=gemini-2.0-flash
+GEMINI_MODEL=gemini-3.5-flash-lite
+GEMINI_FALLBACK_MODELS=gemini-flash-lite-latest,gemini-3.1-flash-lite,gemini-flash-latest
 FRONTEND_URL=http://localhost:3000
 ```
 
