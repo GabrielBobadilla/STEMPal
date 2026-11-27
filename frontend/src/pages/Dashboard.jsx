@@ -131,27 +131,29 @@ const Dashboard = () => {
         </svg>
 
         {/* ── Content: two-column layout ── */}
-        <div className="relative z-10 flex flex-col lg:flex-row gap-6 p-6 sm:p-8">
+        <div className="relative z-10 flex flex-col gap-6 p-10 lg:flex-row lg:items-stretch lg:gap-10">
           {/* ── Left column (70%) ── */}
-          <div className="flex-1 lg:w-[70%] flex flex-col justify-center min-w-0">
-            <p className="text-white/60 text-sm font-medium mb-2">{getGreeting()}</p>
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold mb-2">
-              {user?.fullname?.split(' ')[0] || 'Student'} 👋
-            </h1>
-            <p className="text-white/50 text-sm mb-6">
-              {time.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
-            </p>
+          <div className="flex min-w-0 flex-1 flex-col justify-between gap-6">
+            <div className="min-w-0">
+              <p className="mb-2 text-sm font-medium text-white/95 [text-shadow:0_1px_2px_rgba(0,0,0,0.3)]">{getGreeting()}</p>
+              <h1 className="mb-2 text-2xl font-bold sm:text-3xl lg:text-4xl">
+                {user?.fullname?.split(' ')[0] || 'Student'} 👋
+              </h1>
+              <p className="mb-6 text-sm text-white/90 [text-shadow:0_1px_2px_rgba(0,0,0,0.28)]">
+                {time.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
+              </p>
+            </div>
 
             {/* ── Quote ── */}
-            <div className="bg-white/[0.08] backdrop-blur-md rounded-2xl px-5 py-4 border border-white/[0.12] shadow-[0_4px_24px_rgba(0,0,0,0.08)] max-w-md">
-              <p className="text-sm italic text-white/70 leading-relaxed">&ldquo;{quote}&rdquo;</p>
+            <div className="max-w-md rounded-2xl border border-white/[0.12] bg-white/[0.08] px-5 py-4 shadow-[0_4px_24px_rgba(0,0,0,0.08)] backdrop-blur-md">
+              <p className="text-sm italic leading-relaxed text-white/95 [text-shadow:0_1px_2px_rgba(0,0,0,0.3)]">&ldquo;{quote}&rdquo;</p>
             </div>
           </div>
 
           {/* ── Right column (30%) ── */}
-          <div className="flex lg:flex-col items-center lg:items-end justify-center lg:w-[30%] gap-4 lg:gap-5 shrink-0">
+          <div className="flex w-full flex-col items-start gap-5 sm:items-end lg:w-auto lg:justify-end">
             {/* ── Clock + Theme toggle ── */}
-            <div className="flex items-center gap-2 bg-white/[0.08] backdrop-blur-md rounded-2xl px-4 py-2.5 border border-white/[0.12] shadow-[0_4px_20px_rgba(0,0,0,0.06)]">
+            <div className="flex items-center gap-2 whitespace-nowrap rounded-2xl border border-white/[0.12] bg-white/[0.08] px-4 py-2.5 shadow-[0_4px_20px_rgba(0,0,0,0.06)] backdrop-blur-md">
               <Clock className="w-4 h-4 text-white/50" />
               <span className="font-mono text-sm font-medium tracking-wide">
                 {time.toLocaleTimeString()}
@@ -163,8 +165,8 @@ const Dashboard = () => {
             </div>
 
             {/* ── Logo in glass container ── */}
-            <div className="bg-white/[0.06] backdrop-blur-md rounded-3xl p-3 border border-white/[0.10] shadow-[0_8px_32px_rgba(0,0,0,0.10)]">
-              <img src="/stempal-logo-new.png" alt="STEMPal" className="w-20 h-20 sm:w-24 sm:h-24 lg:w-28 lg:h-28 object-contain animate-float opacity-[0.88]" style={{ filter: 'drop-shadow(0 4px 16px rgba(0,0,0,0.12))' }} />
+            <div className="hidden min-[1367px]:block rounded-3xl border border-white/[0.10] bg-white/[0.06] p-3 shadow-[0_8px_32px_rgba(0,0,0,0.10)] backdrop-blur-md">
+              <img src="/stempal-logo-new.png" alt="STEMPal" className="h-24 w-24 object-contain animate-float opacity-[0.88]" style={{ filter: 'drop-shadow(0 4px 16px rgba(0,0,0,0.12))' }} />
             </div>
           </div>
         </div>

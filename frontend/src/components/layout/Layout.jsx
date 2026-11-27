@@ -92,13 +92,13 @@ const Layout = () => {
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-[280px] flex-shrink-0 transform transition-all duration-300 ease-out lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 w-[280px] flex-shrink-0 transform p-3 transition-all duration-300 ease-out lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 lg:mr-3 ${
           collapsed ? 'lg:w-[88px]' : 'lg:w-[280px]'
         } ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}
       >
-        <div className="h-full m-3 ml-0 flex flex-col overflow-hidden rounded-[28px] border border-[var(--glass-border)] bg-[var(--glass-bg)] shadow-[var(--shadow-lg)] backdrop-blur-2xl">
+        <div className="flex h-full w-full flex-col overflow-hidden rounded-[28px] border border-[var(--glass-border)] bg-[var(--glass-bg)] shadow-[var(--shadow-lg)] backdrop-blur-2xl">
           {/* Brand */}
-          <div className={`flex items-center gap-3 pt-6 pb-4 ${collapsed ? 'lg:justify-center lg:px-3' : 'px-5'}`}>
+          <div className={`flex items-center gap-3 px-4 pt-6 pb-4 ${collapsed ? 'lg:justify-center lg:px-0' : ''}`}>
             <Link
               to="/dashboard"
               onClick={() => setSidebarOpen(false)}
@@ -122,8 +122,8 @@ const Layout = () => {
           </div>
 
           {/* AI status */}
-          <div className={`pb-3 ${collapsed ? 'lg:px-3' : 'px-5'}`}>
-            <div className={`flex items-center gap-2.5 rounded-xl border border-[var(--glass-border)] bg-[var(--bg-secondary)]/50 ${collapsed ? 'lg:justify-center lg:px-2' : 'px-3'} py-2`}>
+          <div className={`px-4 pb-3 ${collapsed ? 'lg:px-0' : ''}`}>
+            <div className={`flex items-center gap-2.5 rounded-xl border border-[var(--glass-border)] bg-[var(--bg-secondary)]/50 py-2 ${collapsed ? 'lg:justify-center' : 'px-3'}`}>
               <span className="relative flex h-2.5 w-2.5 shrink-0">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
                 <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
@@ -138,11 +138,11 @@ const Layout = () => {
           </div>
 
           {/* Navigation */}
-          <nav className="scrollbar-hide flex-1 overflow-y-auto px-3 pb-4">
+          <nav className="scrollbar-hide min-h-0 flex-1 overflow-y-auto px-1.5 pb-4">
             {navSections.map((section) => (
               <div key={section.title} className="mb-5">
                 {!collapsed && (
-                  <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--text-secondary)]/60">
+                  <p className="mb-2 px-2.5 text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--text-secondary)]/60">
                     {section.title}
                   </p>
                 )}
@@ -156,7 +156,7 @@ const Layout = () => {
                           onClick={() => setSidebarOpen(false)}
                           title={collapsed ? item.label : undefined}
                           className={`group relative flex items-center gap-3 rounded-2xl px-2.5 py-2 transition-all duration-200 ${
-                            collapsed ? 'lg:justify-center' : ''
+                            collapsed ? 'lg:justify-center lg:px-0' : ''
                           } ${
                             active
                               ? 'text-white shadow-lg shadow-[var(--glow-blue)]'
@@ -193,7 +193,7 @@ const Layout = () => {
           </nav>
 
           {/* Profile */}
-          <div className={`border-t border-[var(--glass-border)] p-3 ${collapsed ? 'lg:px-2' : ''}`}>
+          <div className={`border-t border-[var(--glass-border)] px-4 py-3 ${collapsed ? 'lg:px-2' : ''}`}>
             <Link
               to="/profile"
               onClick={() => setSidebarOpen(false)}
@@ -235,7 +235,7 @@ const Layout = () => {
       </aside>
 
       <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-30 mb-6 flex h-16 items-center gap-3 border-b border-[var(--glass-border)] bg-[var(--glass-bg)] px-4 backdrop-blur-2xl sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-30 mb-6 flex h-[72px] items-center gap-3 border-b border-[var(--glass-border)] bg-[var(--glass-bg)] px-4 py-3 backdrop-blur-2xl sm:px-6 lg:px-8">
           <button
             onClick={() => setSidebarOpen(true)}
             aria-label="Open navigation"
@@ -260,7 +260,7 @@ const Layout = () => {
             <h2 className="truncate text-base font-bold text-[var(--text-primary)]">{pageTitle}</h2>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-3">
             <Link
               to="/notifications"
               aria-label="Notifications"
