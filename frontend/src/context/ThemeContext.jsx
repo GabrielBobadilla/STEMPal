@@ -1,49 +1,32 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { userAPI } from '../services/api';
+import React, { createContext, useContext, useEffect, useState } from 'react';
+import { applySettings, getSetting, resolveTheme, setSetting, subscribeSettings } from '../utils/settings';
 
 const ThemeContext = createContext(null);
 
 export const useTheme = () => useContext(ThemeContext);
 
 export const ThemeProvider = ({ children }) => {
-  const [darkMode, setDarkMode] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const [theme, setThemeState] = useState(() => getSetting('theme'));
+  const [resolvedTheme, setResolvedTheme] = useState(() => resolveTheme(getSetting('theme')));
 
   useEffect(() => {
-    const saved = localStorage.getItem('theme');
-    if (saved) {
-      setDarkMode(saved === 'dark');
-    } else {
-      setDarkMode(window.matchMedia('(prefers-color-scheme: dark)').matches);
-    }
-    setMounted(true);
+    applySettings();
+    const handler = () => {
+      const next = getSetting('theme');
+      setThemeState(next);
+      setResolvedTheme(resolveTheme(next));
+    };
+    return subscribeSettings(handler);
   }, []);
 
-  useEffect(() => {
-    if (!mounted) return;
-    const root = document.documentElement;
-    if (darkMode) {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
-    localStorage.setItem('theme', darkMode ? 'dark' : 'light');
-  }, [darkMode, mounted]);
-
-  const toggleTheme = async () => {
-    const newTheme = !darkMode;
-    setDarkMode(newTheme);
-    try {
-      await userAPI.updateTheme({ theme: newTheme ? 'dark' : 'light' });
-    } catch {}
-  };
-
-  const setTheme = (theme) => {
-    setDarkMode(theme === 'dark');
+  const setTheme = (nextTheme) => {
+    setSetting('theme', nextTheme);
+    setThemeState(nextTheme);
+    setResolvedTheme(resolveTheme(nextTheme));
   };
 
   return (
-    <ThemeContext.Provider value={{ darkMode, toggleTheme, setTheme }}>
+    <ThemeContext.Provider value={{ theme, resolvedTheme, darkMode: resolvedTheme === 'dark', setTheme }}>
       {children}
     </ThemeContext.Provider>
   );

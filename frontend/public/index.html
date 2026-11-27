@@ -9,10 +9,32 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem('stempal_settings');
+          var settings = raw ? JSON.parse(raw) : {};
+          var theme = settings.theme || 'dark';
+          var resolved = theme === 'system'
+            ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+            : (theme === 'light' ? 'light' : 'dark');
+          document.documentElement.dataset.theme = resolved;
+          document.documentElement.dataset.fontSize = settings.fontSize || 'medium';
+          document.documentElement.dataset.reduceMotion = String(
+            Boolean(settings.reduceMotion) || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          );
+        } catch (e) {
+          document.documentElement.dataset.theme = 'dark';
+        }
+      })();
+    </script>
     <style>
       body { margin: 0; font-family: 'Inter', -apple-system, sans-serif; }
       .loading-screen { display: flex; align-items: center; justify-content: center; height: 100vh; background: linear-gradient(135deg, #f8fbff 0%, #e2edff 100%); }
-      .loading-spinner { width: 50px; height: 50px; border: 3px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 1s linear infinite; }
+      .loading-spinner { width: 50px; height: 50px; border: 3px solid rgba(79, 124, 255, 0.18); border-top-color: #4f7cff; border-radius: 50%; animation: spin 1s linear infinite; }
+      html[data-theme='dark'] .loading-screen { background: linear-gradient(135deg, #060f1e 0%, #102744 100%); }
+      html[data-theme='dark'] .loading-spinner { border-color: rgba(255, 255, 255, 0.14); border-top-color: #4f7cff; }
+      html[data-reduce-motion='true'] .loading-spinner { animation: none; }
       @keyframes spin { to { transform: rotate(360deg); } }
     </style>
   </head>

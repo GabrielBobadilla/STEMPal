@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { quizAPI } from '../services/api';
+import { getSetting } from '../utils/settings';
 import { toast } from 'react-toastify';
 import { useNavigate } from 'react-router-dom';
 
@@ -33,9 +34,9 @@ const Quiz = () => {
   const [step, setStep] = useState('setup');
   const [topic, setTopic] = useState('');
   const [category, setCategory] = useState('mathematics');
-  const [quizType, setQuizType] = useState('mixed');
+  const [quizType, setQuizType] = useState(() => getSetting('defaultQuizType'));
   const [difficulty, setDifficulty] = useState('medium');
-  const [questionCount, setQuestionCount] = useState(10);
+  const [questionCount, setQuestionCount] = useState(() => Number(getSetting('defaultQuestionCount')) || 10);
   const [generating, setGenerating] = useState(false);
   const [questions, setQuestions] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);

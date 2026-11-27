@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { userAPI, gamificationAPI, streakAPI, achievementAPI, analyticsAPI } from '../services/api';
 import { useAuth } from '../context/AuthContext';
-import { useTheme } from '../context/ThemeContext';
 import { toast } from 'react-toastify';
 
 const BADGE_TIERS = [
@@ -19,7 +19,6 @@ const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 const Profile = () => {
   const { user, updateUser, logout } = useAuth();
-  const { darkMode, toggleTheme } = useTheme();
   const fileRef = useRef(null);
 
   const [form, setForm] = useState({
@@ -409,7 +408,6 @@ const Profile = () => {
         </h3>
         <div className="space-y-3">
           {[
-            { label: 'Dark Mode', desc: 'Toggle between light and dark theme', enabled: darkMode, action: toggleTheme, icon: darkMode ? '\u{1F319}' : '\u2600\uFE0F' },
             { label: 'Notifications', desc: 'Receive study reminders and updates', enabled: notifications, action: handleNotificationsToggle, icon: '\u{1F514}' },
           ].map((item, i) => (
             <div key={i} className="flex items-center justify-between p-3 rounded-xl bg-[var(--bg-secondary)] hover:bg-[var(--bg-secondary)]/80 transition-all">
@@ -467,16 +465,19 @@ const Profile = () => {
           Account
         </h3>
         <div className="space-y-3">
-          <div className="flex items-center justify-between p-3 rounded-xl bg-[var(--bg-secondary)]">
+          <Link to="/settings"
+            className="flex items-center justify-between p-3 rounded-xl bg-[var(--bg-secondary)] hover:bg-[var(--bg-secondary)]/80 transition-all">
             <div className="flex items-center gap-3">
-              <span className="text-lg">{darkMode ? '\u{1F319}' : '\u2600\uFE0F'}</span>
-              <span className="text-sm font-medium">Theme</span>
+              <span className="text-lg">{'\u2699\uFE0F'}</span>
+              <div>
+                <div className="text-sm font-medium">Theme & app settings</div>
+                <div className="text-xs text-[var(--text-secondary)]">Light, dark, system, profile, and AI options</div>
+              </div>
             </div>
-            <button onClick={toggleTheme}
-              className="px-4 py-1.5 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/20 transition-all">
-              {darkMode ? 'Light Mode' : 'Dark Mode'}
-            </button>
-          </div>
+            <span className="px-4 py-1.5 rounded-lg text-xs font-medium bg-[var(--glass-bg)] text-[var(--primary)]">
+              Open
+            </span>
+          </Link>
           <div className="flex items-center justify-between p-3 rounded-xl bg-[var(--bg-secondary)]">
             <div className="flex items-center gap-3">
               <span className="text-lg">{'\u{1F6AA}'}</span>

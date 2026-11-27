@@ -1,4 +1,5 @@
 const path = require('path');
+const { AsyncLocalStorage } = require('async_hooks');
 
 // Load ../.env regardless of the directory the server was started from.
 require('dotenv').config({ path: path.resolve(__dirname, '..', '.env') });
@@ -6,6 +7,38 @@ require('dotenv').config({ path: path.resolve(__dirname, '..', '.env') });
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
+
+/*
+ * Settings > AI and Gemini sends the user's key/model per request. An async
+ * local store keeps that config isolated to the request that supplied it.
+ */
+const requestStore = new AsyncLocalStorage();
+const clients = new Map();
+
+const geminiMiddleware = (req, res, next) => {
+  requestStore.run({
+    apiKey: String(req.get('X-Stempal-Gemini-Key') || '').trim(),
+    model: String(req.get('X-Stempal-Gemini-Model') || '').trim(),
+    demoMode: String(req.get('X-Stempal-Demo-Mode') || '') === 'true',
+  }, next);
+};
+
+const getRequestConfig = () => requestStore.getStore() || {};
+
+const getClient = () => {
+  const { apiKey, demoMode } = getRequestConfig();
+  if (demoMode) return null;
+  const key = apiKey || GEMINI_API_KEY;
+  if (!key) return null;
+  if (!clients.has(key)) clients.set(key, new GoogleGenerativeAI(key));
+  return clients.get(key);
+};
+
+const getModels = () => {
+  const { model } = getRequestConfig();
+  if (!model) return MODELS;
+  return [model, ...MODELS.filter((candidate) => candidate !== model)];
+};
 
 // Use explicit, currently available models first. The `*-latest` aliases are
 // kept as fallbacks because they can occasionally return 503 during spikes.
@@ -21,8 +54,6 @@ const MODELS = [...new Set([
   ...String(process.env.GEMINI_FALLBACK_MODELS || '').split(','),
   ...PREFERRED_MODELS,
 ].map((model) => model.trim()).filter(Boolean))];
-
-const genAI = GEMINI_API_KEY ? new GoogleGenerativeAI(GEMINI_API_KEY) : null;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -52,13 +83,19 @@ const buildGenerationConfig = (options = {}) => ({
  * falling back to another available model when one is overloaded (HTTP 503).
  */
 const callWithFallback = async (label, config, request) => {
+  if (getRequestConfig().demoMode) {
+    throw new Error('Demo mode is on. Turn it off in Settings > AI and Gemini to use Gemini AI.');
+  }
+
+  const genAI = getClient();
   if (!genAI) {
-    throw new Error('Gemini is not configured. Set GEMINI_API_KEY in backend/.env and restart the server.');
+    throw new Error('Gemini is not configured. Add a key in Settings > AI and Gemini, or set GEMINI_API_KEY in backend/.env.');
   }
 
   let lastError = null;
+  const models = getModels();
 
-  for (const model of MODELS) {
+  for (const model of models) {
     for (let attempt = 0; attempt < 2; attempt += 1) {
       try {
         const result = await request(genAI.getGenerativeModel({ model, ...config }));
@@ -101,7 +138,7 @@ const callWithFallback = async (label, config, request) => {
   }
 
   throw new Error(
-    `Gemini ${label} failed on all configured models (${MODELS.join(', ')}). ` +
+    `Gemini ${label} failed on all configured models (${models.join(', ')}). ` +
     `Last error: ${lastError?.message || 'unknown error'}`
   );
 };
@@ -226,4 +263,6 @@ module.exports = {
   generateJSONFromParts,
   parseJSON,
   MODELS,
+  geminiMiddleware,
+  getRequestConfig,
 };

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { pomodoroAPI, breakAPI } from '../services/api';
+import { useSetting } from '../utils/settings';
 import { toast } from 'react-toastify';
 
 const formatTime = (seconds) => {
@@ -37,6 +38,10 @@ const playNotification = () => {
 };
 
 const Pomodoro = () => {
+  const focusMinutes = useSetting('pomodoroFocus');
+  const shortBreakMinutes = useSetting('pomodoroShortBreak');
+  const longBreakMinutes = useSetting('pomodoroLongBreak');
+  const soundEnabled = useSetting('pomodoroSound');
   const [mode, setMode] = useState('traditional');
   const [phase, setPhase] = useState('study');
   const [isRunning, setIsRunning] = useState(false);
@@ -53,7 +58,11 @@ const Pomodoro = () => {
   const [loadingBreak, setLoadingBreak] = useState(false);
   const timerRef = useRef(null);
 
-  const traditionalTimes = { study: 25 * 60, break: 5 * 60, longBreak: 15 * 60 };
+  const traditionalTimes = {
+    study: Number(focusMinutes || 25) * 60,
+    break: Number(shortBreakMinutes || 5) * 60,
+    longBreak: Number(longBreakMinutes || 15) * 60,
+  };
 
   const getPhaseTime = (p) => {
     if (mode === 'adaptive' && adaptiveSettings) {
@@ -61,7 +70,7 @@ const Pomodoro = () => {
       if (p === 'longBreak') return adaptiveSettings.long_break_duration * 60;
       return adaptiveSettings.break_duration * 60;
     }
-    return traditionalTimes[p] || 25 * 60;
+    return traditionalTimes[p] || Number(focusMinutes || 25) * 60;
   };
 
   const getAdaptiveStudyTime = useCallback(() => {
@@ -72,10 +81,14 @@ const Pomodoro = () => {
   }, [mode, adaptiveSettings, focusScore]);
 
   const getBreakTime = useCallback(() => {
-    if (mode === 'traditional') return sessionCount > 0 && (sessionCount + 1) % 4 === 0 ? 15 : 5;
+    if (mode === 'traditional') {
+      return sessionCount > 0 && (sessionCount + 1) % 4 === 0
+        ? Number(longBreakMinutes || 15)
+        : Number(shortBreakMinutes || 5);
+    }
     if (focusScore < 60) return 10;
     return 5;
-  }, [mode, focusScore, sessionCount]);
+  }, [mode, focusScore, sessionCount, shortBreakMinutes, longBreakMinutes]);
 
   useEffect(() => {
     return () => { if (timerRef.current) clearInterval(timerRef.current); };
@@ -92,7 +105,7 @@ const Pomodoro = () => {
   useEffect(() => {
     const t = getPhaseTime(phase);
     if (!isRunning) { setTimeLeft(t); setTotalTime(t); }
-  }, [phase, mode, adaptiveSettings]);
+  }, [phase, mode, adaptiveSettings, focusMinutes, shortBreakMinutes, longBreakMinutes]);
 
   const fetchAdaptiveSettings = async () => {
     try {
@@ -137,7 +150,7 @@ const Pomodoro = () => {
   };
 
   const handlePhaseComplete = () => {
-    playNotification();
+    if (soundEnabled) playNotification();
     if (phase === 'study') {
       const newCount = sessionCount + 1;
       setSessionCount(newCount);

@@ -55,6 +55,25 @@ const generateFlashcards = async (topic, count = 10) => {
   return buildFallbackFlashcards(topic, count);
 };
 
+const FALLBACK_QUIZ_QUESTIONS = [
+  { question: 'What is the chemical symbol for water?', options: ['H2O', 'CO2', 'O2', 'NaCl'], correct_answer: 'H2O', difficulty: 'easy' },
+  { question: "What is Newton's second law?", options: ['F = ma', 'E = mc2', 'v = d/t', 'F = mg'], correct_answer: 'F = ma', difficulty: 'medium' },
+  { question: 'What is the derivative of x^2?', options: ['x', '2x', 'x^2', '2x^2'], correct_answer: '2x', difficulty: 'medium' },
+  { question: 'What is the powerhouse of the cell?', options: ['Nucleus', 'Mitochondria', 'Ribosome', 'Golgi apparatus'], correct_answer: 'Mitochondria', difficulty: 'easy' },
+  { question: 'What is the atomic number of Carbon?', options: ['6', '8', '12', '14'], correct_answer: '6', difficulty: 'easy' },
+  { question: 'Where does photosynthesis take place?', options: ['Chloroplast', 'Mitochondria', 'Nucleus', 'Ribosome'], correct_answer: 'Chloroplast', difficulty: 'easy' },
+  { question: 'What is the unit of electric current?', options: ['Volt', 'Ohm', 'Ampere', 'Watt'], correct_answer: 'Ampere', difficulty: 'easy' },
+  { question: 'What is the formula for density?', options: ['Mass / Volume', 'Volume / Mass', 'Mass x Volume', 'Force / Area'], correct_answer: 'Mass / Volume', difficulty: 'easy' },
+];
+
+const buildFallbackQuiz = (topic, count) => {
+  const total = Math.max(4, Math.min(count || 10, 20));
+  return Array.from({ length: total }, (_, index) => {
+    const base = FALLBACK_QUIZ_QUESTIONS[index % FALLBACK_QUIZ_QUESTIONS.length];
+    return { ...base, id: `fallback-${index}`, topic };
+  });
+};
+
 const generateQuiz = async (topic, type = 'multiple_choice', count = 10) => {
   const typeInstructions = {
     multiple_choice: 'multiple choice questions with 4 options each, include the correct answer',
@@ -66,14 +85,20 @@ const generateQuiz = async (topic, type = 'multiple_choice', count = 10) => {
   console.log('Gemini Request Started - Quiz Generation');
   console.log(`Sending prompt for ${count} ${type} questions about "${topic}"`);
 
-  const text = await generateContent(
-    `Generate ${count} ${typeInstructions[type] || typeInstructions.multiple_choice} about "${topic}". Include difficulty (easy/medium/hard) for each. Return JSON array of question objects.`,
-    SYSTEM_TUTOR
-  );
-  const result = parseAIJson(text);
+  try {
+    const text = await generateContent(
+      `Generate ${count} ${typeInstructions[type] || typeInstructions.multiple_choice} about "${topic}". Include difficulty (easy/medium/hard) for each. Return JSON array of question objects.`,
+      SYSTEM_TUTOR
+    );
+    const result = parseAIJson(text);
 
-  console.log(`Gemini Response Received - ${Array.isArray(result) ? result.length : '?'} Questions Generated`);
-  return result;
+    console.log(`Gemini Response Received - ${Array.isArray(result) ? result.length : '?'} Questions Generated`);
+    if (Array.isArray(result) && result.length > 0) return result;
+  } catch (error) {
+    console.warn('Gemini quiz generation failed, using fallback bank:', error.message);
+  }
+
+  return buildFallbackQuiz(topic, count);
 };
 
 const generateFormulaSheet = async (topic) => {

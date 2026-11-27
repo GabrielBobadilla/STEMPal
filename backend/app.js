@@ -27,6 +27,9 @@ const gamificationRoutes = require('./routes/gamification');
 const crosswordRoutes = require('./routes/crosswords');
 const multiplayerRoutes = require('./routes/multiplayer');
 const pomodoroRoutes = require('./routes/pomodoro');
+const aiRoutes = require('./routes/ai');
+const dataRoutes = require('./routes/data');
+const { geminiMiddleware } = require('./config/gemini');
 
 const app = express();
 
@@ -37,7 +40,13 @@ app.use(cors({
   origin: true,
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization']
+  allowedHeaders: [
+    'Content-Type',
+    'Authorization',
+    'X-Stempal-Gemini-Key',
+    'X-Stempal-Gemini-Model',
+    'X-Stempal-Demo-Mode',
+  ]
 }));
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
@@ -48,6 +57,7 @@ const limiter = rateLimit({
   message: { message: 'Too many requests, please try again later.' }
 });
 app.use('/api/', limiter);
+app.use('/api/', geminiMiddleware);
 
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
@@ -71,6 +81,8 @@ app.use('/api/gamification', gamificationRoutes);
 app.use('/api/crosswords', crosswordRoutes);
 app.use('/api/multiplayer', multiplayerRoutes);
 app.use('/api/pomodoro', pomodoroRoutes);
+app.use('/api/ai', aiRoutes);
+app.use('/api/data', dataRoutes);
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });

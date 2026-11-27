@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { getSetting } from '../utils/settings';
 
 const API_URL = process.env.REACT_APP_API_URL || (process.env.NODE_ENV === 'development' ? 'http://localhost:5000/api' : '/api');
 
@@ -12,6 +13,13 @@ api.interceptors.request.use(async (config) => {
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
+
+  // Settings > AI and Gemini travel per request so no server restart is needed.
+  const demoMode = Boolean(getSetting('demoMode'));
+  config.headers['X-Stempal-Gemini-Key'] = demoMode ? '' : getSetting('geminiApiKey') || '';
+  config.headers['X-Stempal-Gemini-Model'] = getSetting('geminiModel') || '';
+  config.headers['X-Stempal-Demo-Mode'] = String(demoMode);
+
   return config;
 });
 
@@ -192,6 +200,15 @@ export const pomodoroAPI = {
   getSessions: () => api.get('/pomodoro/sessions'),
   getAdaptiveSettings: () => api.get('/pomodoro/adaptive-settings'),
   saveFocusScore: (data) => api.post('/pomodoro/focus-score', data)
+};
+
+export const aiAPI = {
+  testConnection: () => api.post('/ai/test')
+};
+
+export const dataAPI = {
+  export: () => api.get('/data/export'),
+  resetProgress: () => api.post('/data/reset-progress')
 };
 
 export default api;

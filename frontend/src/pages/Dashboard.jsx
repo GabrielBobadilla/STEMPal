@@ -2,9 +2,9 @@ import { motion } from 'framer-motion';
 import { useEffect, useState, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { useTheme } from '../context/ThemeContext';
+import { useSetting } from '../utils/settings';
 import { analyticsAPI, quizAPI, streakAPI, searchAPI } from '../services/api';
-import { Search, Clock, Sun, Moon, TrendingUp, Target, Zap, Award, BookOpen, ArrowRight, Cpu, Layers, CircleHelp, Users, Grid2X2, Clock as ClockIcon, Star } from 'lucide-react';
+import { Search, Clock, TrendingUp, Target, Zap, Award, BookOpen, ArrowRight, Cpu, Layers, CircleHelp, Users, Grid2X2, Clock as ClockIcon, Star } from 'lucide-react';
 
 const quotes = [
   "The only way to learn mathematics is to do mathematics. — Paul Halmos",
@@ -44,7 +44,9 @@ const item = {
 
 const Dashboard = () => {
   const { user } = useAuth();
-  const { darkMode, toggleTheme } = useTheme();
+  const displayNameSetting = useSetting('displayName');
+  const dailyGoal = useSetting('dailyGoal');
+  const displayName = displayNameSetting || user?.fullname || 'Student';
   const [time, setTime] = useState(new Date());
   const [data, setData] = useState(null);
   const [streak, setStreak] = useState(null);
@@ -102,7 +104,7 @@ const Dashboard = () => {
   const quote = quotes[Math.floor(time.getTime() / 86400000) % quotes.length];
 
   const stats = [
-    { icon: Clock, label: 'Study Today', value: `${todayStudy}m`, sub: 'minutes', color: statColors[0] },
+    { icon: Clock, label: 'Study Today', value: `${todayStudy}m`, sub: `of ${dailyGoal}m goal`, color: statColors[0] },
     { icon: Target, label: 'Focus Score', value: `${avgFocus}%`, sub: avgFocus > 80 ? 'Excellent' : avgFocus > 60 ? 'Good' : 'Needs Work', color: statColors[1] },
     { icon: Zap, label: 'Streak', value: `${currentStreak}`, sub: 'days', color: statColors[2] },
     { icon: Award, label: 'Total XP', value: `${totalXp}`, sub: level, color: statColors[3] },
@@ -137,7 +139,7 @@ const Dashboard = () => {
             <div className="min-w-0">
               <p className="mb-2 text-sm font-medium text-white/95 [text-shadow:0_1px_2px_rgba(0,0,0,0.3)]">{getGreeting()}</p>
               <h1 className="mb-2 text-2xl font-bold sm:text-3xl lg:text-4xl">
-                {user?.fullname?.split(' ')[0] || 'Student'} 👋
+                {displayName.split(' ')[0] || 'Student'} 👋
               </h1>
               <p className="mb-6 text-sm text-white/90 [text-shadow:0_1px_2px_rgba(0,0,0,0.28)]">
                 {time.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
@@ -152,16 +154,12 @@ const Dashboard = () => {
 
           {/* ── Right column (30%) ── */}
           <div className="flex w-full flex-col items-start gap-5 sm:items-end lg:w-auto lg:justify-end">
-            {/* ── Clock + Theme toggle ── */}
+            {/* ── Clock ── */}
             <div className="flex items-center gap-2 whitespace-nowrap rounded-2xl border border-white/[0.12] bg-white/[0.08] px-4 py-2.5 shadow-[0_4px_20px_rgba(0,0,0,0.06)] backdrop-blur-md">
               <Clock className="w-4 h-4 text-white/50" />
               <span className="font-mono text-sm font-medium tracking-wide">
                 {time.toLocaleTimeString()}
               </span>
-              <div className="w-px h-5 bg-white/15 mx-1" />
-              <button onClick={toggleTheme} className="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center transition-all border border-white/10">
-                {darkMode ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
-              </button>
             </div>
 
             {/* ── Logo in glass container ── */}
