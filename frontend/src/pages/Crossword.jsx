@@ -3,10 +3,10 @@ import { toast } from 'react-toastify';
 import { motion, AnimatePresence } from 'framer-motion';
 import { io } from 'socket.io-client';
 import {
-  FiGrid, FiClock, FiStar, FiRefreshCw, FiChevronDown, FiChevronUp,
-  FiZap, FiUsers, FiAward, FiArrowRight, FiCopy, FiCheck, FiEye,
-  FiArrowLeft, FiSettings, FiTrendingUp, FiTarget
-} from 'react-icons/fi';
+  Grid2X2, Clock, Star, RefreshCw, ChevronDown, ChevronUp,
+  Zap, Users, Award, ArrowRight, Copy, Check, Eye,
+  ArrowLeft, Settings, TrendingUp, Target
+} from 'lucide-react';
 import CrosswordGrid from '../components/crossword/CrosswordGrid';
 import CrosswordClues from '../components/crossword/CrosswordClues';
 import { crosswordAPI, quizAPI } from '../services/api';
@@ -568,7 +568,7 @@ const Crossword = () => {
 
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="glass-card p-6">
             <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
-              <span className="w-8 h-8 rounded-lg gradient-bg flex items-center justify-center text-white text-sm"><FiArrowRight /></span>
+              <span className="w-8 h-8 rounded-lg gradient-bg flex items-center justify-center text-white text-sm"><ArrowRight /></span>
               Join Room
             </h2>
             <div className="space-y-3">
@@ -597,12 +597,12 @@ const Crossword = () => {
             <h1 className="text-lg font-bold gradient-text">Multiplayer Crossword</h1>
             <p className="text-xs text-[var(--text-secondary)]">
               Room: <span className="font-mono font-bold tracking-wider text-primary-500">{mpRoomCode}</span>
-              <button onClick={handleCopyCode} className="ml-2 text-primary-500 hover:text-primary-400"><FiCopy className="inline w-3 h-3" /></button>
+              <button onClick={handleCopyCode} className="ml-2 text-primary-500 hover:text-primary-400"><Copy className="inline w-3 h-3" /></button>
             </p>
           </div>
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-1 text-sm">
-              <FiClock className="w-4 h-4 text-primary-500" />
+              <Clock className="w-4 h-4 text-primary-500" />
               <span className={`font-bold ${mpTimeLeft <= 60 ? 'text-red-400' : 'text-primary-500'}`}>{formatTime(mpTimeLeft)}</span>
             </div>
             {isHost && mpState === 'waiting' && (
@@ -628,7 +628,7 @@ const Crossword = () => {
             </div>
             {mpPlayers.length < 2 && (
               <div className="mt-4 text-center text-sm text-[var(--text-secondary)]">
-                <FiUsers className="inline w-4 h-4 mr-1" /> Waiting for players... Share code: <span className="font-mono font-bold text-primary-500">{mpRoomCode}</span>
+                <Users className="inline w-4 h-4 mr-1" /> Waiting for players... Share code: <span className="font-mono font-bold text-primary-500">{mpRoomCode}</span>
               </div>
             )}
           </div>
@@ -646,12 +646,12 @@ const Crossword = () => {
             <div className="lg:col-span-2 glass-card p-4 sm:p-6">
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-lg font-semibold flex items-center gap-2">
-                  <FiGrid className="w-5 h-5 text-primary-500" />
+                  <Grid2X2 className="w-5 h-5 text-primary-500" />
                   {mpPuzzle.title}
                 </h2>
                 <div className="flex items-center gap-4 text-sm text-[var(--text-secondary)]">
-                  <span className="flex items-center gap-1"><FiClock className="w-4 h-4" /> {formatTime(mpTimeLeft)}</span>
-                  <span className="flex items-center gap-1"><FiStar className="w-4 h-4" /> {completedWords.size}/{totalWords}</span>
+                  <span className="flex items-center gap-1"><Clock className="w-4 h-4" /> {formatTime(mpTimeLeft)}</span>
+                  <span className="flex items-center gap-1"><Star className="w-4 h-4" /> {completedWords.size}/{totalWords}</span>
                 </div>
               </div>
               <CrosswordGrid
@@ -686,7 +686,7 @@ const Crossword = () => {
 
         {mpState === 'active' && (
           <div className="glass-card p-4">
-            <h3 className="text-sm font-semibold mb-2 flex items-center gap-1"><FiTrendingUp className="w-4 h-4" /> Live Progress</h3>
+            <h3 className="text-sm font-semibold mb-2 flex items-center gap-1"><TrendingUp className="w-4 h-4" /> Live Progress</h3>
             <div className="space-y-1">
               {[...mpPlayers].sort((a, b) => (mpPlayerProgress[b.id]?.wordsCompleted || 0) - (mpPlayerProgress[a.id]?.wordsCompleted || 0)).map((p, i) => {
                 const progress = mpPlayerProgress[p.id] || { wordsCompleted: 0, score: 0 };
@@ -727,7 +727,7 @@ const Crossword = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold gradient-text flex items-center gap-2">
-            <FiGrid className="w-6 h-6" /> Crossword Puzzle
+            <Grid2X2 className="w-6 h-6" /> Crossword Puzzle
           </h1>
           <p className="text-sm text-[var(--text-secondary)]">AI-powered STEM crossword puzzles</p>
         </div>
@@ -736,13 +736,13 @@ const Crossword = () => {
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
               mode === 'solo' ? 'gradient-bg text-white shadow-lg' : 'glass text-[var(--text-secondary)]'
             }`}>
-            <FiZap className="inline w-3 h-3 mr-1" /> Solo
+            <Zap className="inline w-3 h-3 mr-1" /> Solo
           </button>
           <button onClick={() => setMode('multiplayer')}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
               mode === 'multiplayer' ? 'gradient-bg text-white shadow-lg' : 'glass text-[var(--text-secondary)]'
             }`}>
-            <FiUsers className="inline w-3 h-3 mr-1" /> Multiplayer
+            <Users className="inline w-3 h-3 mr-1" /> Multiplayer
           </button>
         </div>
       </div>
@@ -820,14 +820,14 @@ const Crossword = () => {
               {generating ? (
                 <><div className="animate-spin rounded-full h-4 w-4 border-t-2 border-b-2 border-white" /> Generating...</>
               ) : (
-                <><FiZap className="w-4 h-4" /> Generate Crossword</>
+                <><Zap className="w-4 h-4" /> Generate Crossword</>
               )}
             </button>
             <button onClick={() => { setPersonalized(true); handleGeneratePuzzle(topic || customTopic, true); }}
               disabled={generating || (!topic && !customTopic)}
               className="btn-secondary px-4 py-3 rounded-xl text-sm font-semibold flex items-center gap-2"
               title="Generate based on your weak topics">
-              <FiTarget className="w-4 h-4" /> Adaptive
+              <Target className="w-4 h-4" /> Adaptive
             </button>
           </div>
         </motion.div>
@@ -847,10 +847,10 @@ const Crossword = () => {
             </p>
             <div className="flex gap-3 justify-center">
               <button onClick={() => { setPuzzle(null); setPuzzleCompleted(false); }} className="btn-primary text-sm">
-                <FiRefreshCw className="inline w-4 h-4 mr-1" /> New Puzzle
+                <RefreshCw className="inline w-4 h-4 mr-1" /> New Puzzle
               </button>
               <button onClick={() => setShowBadges(true)} className="btn-secondary text-sm">
-                <FiAward className="inline w-4 h-4 mr-1" /> Badges
+                <Award className="inline w-4 h-4 mr-1" /> Badges
               </button>
             </div>
           </motion.div>
@@ -862,15 +862,15 @@ const Crossword = () => {
           <div className="lg:col-span-2 glass-card p-4 sm:p-6">
             <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
               <h2 className="text-lg font-semibold flex items-center gap-2">
-                <FiGrid className="w-5 h-5 text-primary-500" />
+                <Grid2X2 className="w-5 h-5 text-primary-500" />
                 {puzzle.title}
               </h2>
               <div className="flex items-center gap-3">
                 <span className="flex items-center gap-1 text-sm text-[var(--text-secondary)]">
-                  <FiClock className="w-4 h-4" /> {formatTime(timeElapsed)}
+                  <Clock className="w-4 h-4" /> {formatTime(timeElapsed)}
                 </span>
                 <span className="flex items-center gap-1 text-sm text-[var(--text-secondary)]">
-                  <FiStar className="w-4 h-4" /> {completedWords.size}/{totalWords}
+                  <Star className="w-4 h-4" /> {completedWords.size}/{totalWords}
                 </span>
                 <span className="text-sm font-bold text-primary-500">{score} XP</span>
               </div>
@@ -901,15 +901,15 @@ const Crossword = () => {
             <div className="flex flex-wrap gap-2 mt-4">
               <button onClick={handleCheckAnswers}
                 className="btn-secondary text-xs px-3 py-1.5 flex items-center gap-1">
-                <FiEye className="w-3 h-3" /> Check
+                <Eye className="w-3 h-3" /> Check
               </button>
               <button onClick={handleManualComplete}
                 className="btn-primary text-xs px-3 py-1.5 flex items-center gap-1">
-                <FiCheck className="w-3 h-3" /> Submit
+                <Check className="w-3 h-3" /> Submit
               </button>
               <button onClick={() => { setPuzzle(null); setTimerRunning(false); }}
                 className="btn-secondary text-xs px-3 py-1.5 flex items-center gap-1">
-                <FiArrowLeft className="w-3 h-3" /> Back
+                <ArrowLeft className="w-3 h-3" /> Back
               </button>
             </div>
           </div>
@@ -933,10 +933,10 @@ const Crossword = () => {
       <div className="glass-card p-4 sm:p-6">
         <button onClick={() => setShowHistory(!showHistory)} className="flex items-center justify-between w-full text-left">
           <h2 className="text-lg font-semibold flex items-center gap-2">
-            <FiTrendingUp className="w-5 h-5 text-primary-500" /> History
+            <TrendingUp className="w-5 h-5 text-primary-500" /> History
           </h2>
           <span className="text-xs text-[var(--text-secondary)]">
-            {showHistory ? <FiChevronUp /> : <FiChevronDown />}
+            {showHistory ? <ChevronUp /> : <ChevronDown />}
           </span>
         </button>
         <AnimatePresence>

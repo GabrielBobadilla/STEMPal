@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { reviewerAPI, pdfAPI } from '../services/api';
 import { toast } from 'react-toastify';
-import { FiCamera, FiTrash2, FiChevronLeft, FiChevronRight, FiPlus, FiUpload, FiEdit2, FiDownload, FiRefreshCw } from 'react-icons/fi';
+import { Camera, Trash2, ChevronLeft, ChevronRight, Plus, Upload, Pencil, Download, RefreshCw } from 'lucide-react';
 import Scanner from '../components/scan/Scanner';
 import ReviewTypeCard from '../components/reviewer/ReviewTypeCard';
 import SectionCard from '../components/reviewer/SectionCard';
@@ -306,7 +306,7 @@ const Reviewer = () => {
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
-      <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="rounded-3xl bg-gradient-to-br from-[#60C5FF] to-[#0EA5E9] p-8 text-white relative overflow-hidden">
+      <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="rounded-3xl bg-gradient-to-br from-[#4F7CFF] to-[#0EA5E9] p-8 text-white relative overflow-hidden">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(255,255,255,0.12),transparent_70%)]" />
         <div className="relative z-10">
           <h1 className="text-2xl font-bold mb-1">AI Reviewer Generator</h1>
@@ -366,7 +366,7 @@ const Reviewer = () => {
                   <p className="font-medium text-white">PDF ready for AI analysis</p>
                   <button onClick={() => { setFile(null); setResult(null); setResultId(null); setIsPdfReviewer(false); }}
                     className="text-white/60 hover:text-white text-xs flex items-center gap-1 transition-colors">
-                    <FiTrash2 className="w-3 h-3" /> Remove
+                    <Trash2 className="w-3 h-3" /> Remove
                   </button>
                 </div>
               )}
@@ -384,7 +384,7 @@ const Reviewer = () => {
               {!showScanner && scanPages.length === 0 && (
                 <button onClick={() => setShowScanner(true)}
                   className="w-full py-4 rounded-xl bg-white/10 hover:bg-white/20 text-white text-sm font-medium flex items-center justify-center gap-2 transition-all border border-white/20 hover:border-white/40">
-                  <FiCamera className="w-5 h-5" /> Scan a Page
+                  <Camera className="w-5 h-5" /> Scan a Page
                 </button>
               )}
 
@@ -399,7 +399,7 @@ const Reviewer = () => {
                           onKeyDown={e => e.key === 'Enter' && setRenameMode(false)} />
                       ) : (
                         <span className="text-sm font-medium flex items-center gap-1 cursor-pointer hover:text-white/80" onClick={() => setRenameMode(true)}>
-                          <FiEdit2 className="w-3 h-3" /> {scanFileName}
+                          <Pencil className="w-3 h-3" /> {scanFileName}
                         </span>
                       )}
                       <span className="text-xs text-white/50">{scanPages.length} page{scanPages.length > 1 ? 's' : ''}</span>
@@ -414,11 +414,11 @@ const Reviewer = () => {
                       <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-2">
                         <button onClick={() => setCurrentScanPage(p => Math.max(0, p - 1))} disabled={currentScanPage === 0}
                           className="w-7 h-7 rounded-full bg-black/50 backdrop-blur flex items-center justify-center text-white disabled:opacity-30">
-                          <FiChevronLeft className="w-3 h-3" />
+                          <ChevronLeft className="w-3 h-3" />
                         </button>
                         <button onClick={() => setCurrentScanPage(p => Math.min(scanPages.length - 1, p + 1))} disabled={currentScanPage >= scanPages.length - 1}
                           className="w-7 h-7 rounded-full bg-black/50 backdrop-blur flex items-center justify-center text-white disabled:opacity-30">
-                          <FiChevronRight className="w-3 h-3" />
+                          <ChevronRight className="w-3 h-3" />
                         </button>
                       </div>
                     )}
@@ -434,14 +434,14 @@ const Reviewer = () => {
                         <img src={page} alt="" className="w-full h-full object-cover" />
                         <button onClick={(e) => { e.stopPropagation(); handleDeleteScanPage(idx); }}
                           className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-red-500/80 flex items-center justify-center text-white opacity-0 hover:opacity-100 transition-opacity">
-                          <FiTrash2 className="w-2.5 h-2.5" />
+                          <Trash2 className="w-2.5 h-2.5" />
                         </button>
                         <span className="absolute bottom-0 left-0 right-0 text-[7px] text-center bg-black/50 text-white">{idx + 1}</span>
                       </div>
                     ))}
                     <button onClick={() => setShowScanner(true)}
                       className="flex-shrink-0 w-12 h-16 rounded-lg border-2 border-dashed border-white/30 flex items-center justify-center text-white/50 hover:border-white/50 hover:text-white/80 transition-all">
-                      <FiPlus className="w-4 h-4" />
+                      <Plus className="w-4 h-4" />
                     </button>
                   </div>
 
@@ -451,12 +451,12 @@ const Reviewer = () => {
                       {scanUploading ? (
                         <><div className="animate-spin rounded-full h-4 w-4 border-t-2 border-b-2 border-white" /> Uploading...</>
                       ) : (
-                        <><FiUpload className="w-4 h-4" /> Upload & Process</>
+                        <><Upload className="w-4 h-4" /> Upload & Process</>
                       )}
                     </button>
                     <button onClick={() => { setScanPages([]); setCurrentScanPage(0); setScanPdfData(null); }}
                       className="px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white/70 text-sm transition-all">
-                      <FiTrash2 className="w-4 h-4" />
+                      <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
 
@@ -485,7 +485,7 @@ const Reviewer = () => {
         )}
         <button onClick={handleGenerateClick}
           disabled={loading || !canGenerate}
-          className="mt-6 w-full py-3.5 rounded-xl bg-gradient-to-r from-[#60C5FF] to-[#38BDF8] text-white font-semibold disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+          className="mt-6 w-full py-3.5 rounded-xl bg-gradient-to-r from-[#4F7CFF] to-[#2E5BE8] text-white font-semibold disabled:opacity-50 disabled:cursor-not-allowed transition-all"
         >
           {loading ? 'Generating...' : `Generate AI Reviewer${tab === 'pdf' ? ' from PDF' : tab === 'scan' ? ' from Scan' : ''}`}
         </button>
@@ -518,13 +518,13 @@ const Reviewer = () => {
                 {isPdfReviewer && (
                   <button onClick={handleRegenerate} disabled={loading}
                     className="px-4 py-2 rounded-xl bg-[var(--bg-secondary)] hover:bg-sky-500/10 text-sm font-medium border border-[var(--glass-border)] transition-all flex items-center gap-2 disabled:opacity-50">
-                    <FiRefreshCw className="w-4 h-4" /> Regenerate
+                    <RefreshCw className="w-4 h-4" /> Regenerate
                   </button>
                 )}
                 {isPdfReviewer && (
                   <button onClick={handleDownload}
-                    className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#60C5FF] to-[#38BDF8] text-white text-sm font-medium transition-all hover:shadow-lg flex items-center gap-2">
-                    <FiDownload className="w-4 h-4" /> Download Reviewer PDF
+                    className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#4F7CFF] to-[#2E5BE8] text-white text-sm font-medium transition-all hover:shadow-lg flex items-center gap-2">
+                    <Download className="w-4 h-4" /> Download Reviewer PDF
                   </button>
                 )}
                 <button onClick={handleCopy}

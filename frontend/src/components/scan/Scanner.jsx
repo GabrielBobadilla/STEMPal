@@ -1,6 +1,6 @@
 import React, { useRef, useState, useCallback, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { FiCamera, FiRefreshCw, FiCheck, FiX } from 'react-icons/fi';
+import { Camera, RefreshCw, Check, X } from 'lucide-react';
 
 const Scanner = ({ onCapture, onClose }) => {
   const videoRef = useRef(null);
@@ -100,15 +100,15 @@ const Scanner = ({ onCapture, onClose }) => {
             <motion.button whileTap={{ scale: 0.9 }}
               onClick={() => setFacingMode(f => f === 'environment' ? 'user' : 'environment')}
               className="w-12 h-12 rounded-full bg-white/20 backdrop-blur flex items-center justify-center text-white">
-              <FiRefreshCw className="w-5 h-5" />
+              <RefreshCw className="w-5 h-5" />
             </motion.button>
             <motion.button whileTap={{ scale: 0.9 }} onClick={captureImage}
               className="w-16 h-16 rounded-full bg-white flex items-center justify-center shadow-lg">
-              <FiCamera className="w-7 h-7 text-gray-800" />
+              <Camera className="w-7 h-7 text-gray-800" />
             </motion.button>
             <motion.button whileTap={{ scale: 0.9 }} onClick={onClose}
               className="w-12 h-12 rounded-full bg-white/20 backdrop-blur flex items-center justify-center text-white">
-              <FiX className="w-5 h-5" />
+              <X className="w-5 h-5" />
             </motion.button>
           </div>
         </div>
@@ -118,14 +118,14 @@ const Scanner = ({ onCapture, onClose }) => {
           <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/70 to-transparent flex items-center justify-center gap-4">
             <motion.button whileTap={{ scale: 0.9 }} onClick={handleRetake}
               className="w-12 h-12 rounded-full bg-white/20 backdrop-blur flex items-center justify-center text-white">
-              <FiX className="w-5 h-5" />
+              <X className="w-5 h-5" />
             </motion.button>
             <motion.button whileTap={{ scale: 0.9 }} onClick={handleAccept} disabled={processing}
               className="w-16 h-16 rounded-full bg-green-500 flex items-center justify-center shadow-lg disabled:opacity-50">
               {processing ? (
                 <div className="animate-spin rounded-full h-6 w-6 border-t-2 border-b-2 border-white" />
               ) : (
-                <FiCheck className="w-7 h-7 text-white" />
+                <Check className="w-7 h-7 text-white" />
               )}
             </motion.button>
             <div className="w-12" />

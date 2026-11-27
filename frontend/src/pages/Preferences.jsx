@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { toast } from 'react-toastify';
-import { FiCheck, FiChevronLeft, FiChevronRight, FiZap } from 'react-icons/fi';
+import { Check, ChevronLeft, ChevronRight, Zap } from 'lucide-react';
 import { preferenceAPI, streakAPI } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
@@ -111,7 +111,7 @@ const Preferences = () => {
             >
               <div className="flex items-center justify-between">
                 <span className="font-medium">{s === 'Mathematics' && '📐 '}{s === 'Physics' && '⚛️ '}{s === 'Chemistry' && '🧪 '}{s === 'Biology' && '🧬 '}{s === 'Computer Science' && '💻 '}{s}</span>
-                {prefs.subjects.includes(s) && <FiCheck className="w-5 h-5" />}
+                {prefs.subjects.includes(s) && <Check className="w-5 h-5" />}
               </div>
             </motion.button>
           ))}
@@ -245,7 +245,7 @@ function getClipPath(type) {
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden"
-      style={{ background: 'linear-gradient(135deg, #D2ECFF 0%, #BFE3FF 25%, #60C5FF 50%, #38BDF8 75%, #D2ECFF 100%)' }}>
+      style={{ background: 'linear-gradient(135deg, #D2ECFF 0%, #BFE3FF 25%, #4F7CFF 50%, #2E5BE8 75%, #D2ECFF 100%)' }}>
       <svg className="absolute inset-0 w-full h-full pointer-events-none" style={{ opacity: 0.5 }}>
         {lines.map((l, i) => (
           <motion.line key={i} x1={`${l.x1}%`} y1={`${l.y1}%`} x2={`${l.x2}%`} y2={`${l.y2}%`}
@@ -324,15 +324,15 @@ function getClipPath(type) {
         <div className="flex justify-between mt-8">
           <button onClick={() => setStep(s => s - 1)} disabled={step === 0}
             className="btn-secondary flex items-center gap-1 disabled:opacity-50">
-            <FiChevronLeft className="w-4 h-4" /> Back
+            <ChevronLeft className="w-4 h-4" /> Back
           </button>
           {step < steps.length - 1 ? (
             <button onClick={() => setStep(s => s + 1)} className="btn-primary flex items-center gap-1">
-              Next <FiChevronRight className="w-4 h-4" />
+              Next <ChevronRight className="w-4 h-4" />
             </button>
           ) : (
             <button onClick={handleSave} disabled={saving} className="btn-primary flex items-center gap-1 disabled:opacity-70">
-              {saving ? 'Saving...' : <><FiZap className="w-4 h-4" /> Complete Setup</>}
+              {saving ? 'Saving...' : <><Zap className="w-4 h-4" /> Complete Setup</>}
             </button>
           )}
         </div>

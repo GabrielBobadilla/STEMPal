@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { analyticsAPI, quizAPI, streakAPI, searchAPI } from '../services/api';
-import { FiSearch, FiClock, FiSun, FiMoon, FiTrendingUp, FiTarget, FiZap, FiAward, FiBookOpen, FiArrowRight, FiCpu, FiLayers, FiHelpCircle, FiUsers, FiGrid, FiClock as FiClockIcon, FiStar } from 'react-icons/fi';
+import { Search, Clock, Sun, Moon, TrendingUp, Target, Zap, Award, BookOpen, ArrowRight, Cpu, Layers, CircleHelp, Users, Grid2X2, Clock as ClockIcon, Star } from 'lucide-react';
 
 const quotes = [
   "The only way to learn mathematics is to do mathematics. — Paul Halmos",
@@ -15,19 +15,19 @@ const quotes = [
 ];
 
 const quickCards = [
-  { icon: FiCpu, label: 'AI Reviewer', path: '/reviewer', gradient: 'from-[#60C5FF] to-[#38BDF8]', shadow: 'shadow-[#60C5FF]/25', desc: 'Generate study materials' },
-  { icon: FiLayers, label: 'Flashcards', path: '/flashcards', gradient: 'from-[#8EEBFF] to-[#60C5FF]', shadow: 'shadow-[#8EEBFF]/25', desc: 'Review with spaced repetition' },
-  { icon: FiHelpCircle, label: 'Quiz', path: '/quiz', gradient: 'from-[#818CF8] to-[#6366F1]', shadow: 'shadow-[#818CF8]/25', desc: 'Test your knowledge' },
-  { icon: FiUsers, label: 'Multiplayer', path: '/multiplayer', gradient: 'from-pink-500 to-rose-500', shadow: 'shadow-pink-500/25', desc: 'Compete with friends' },
-  { icon: FiGrid, label: 'Crossword', path: '/crossword', gradient: 'from-emerald-500 to-teal-500', shadow: 'shadow-emerald-500/25', desc: 'AI-powered puzzles' },
-  { icon: FiClockIcon, label: 'Pomodoro', path: '/pomodoro', gradient: 'from-amber-500 to-orange-500', shadow: 'shadow-amber-500/25', desc: 'Focused study sessions' },
-  { icon: FiStar, label: 'Leaderboard', path: '/leaderboard', gradient: 'from-yellow-500 to-amber-500', shadow: 'shadow-yellow-500/25', desc: 'See top performers' },
+  { icon: Cpu, label: 'AI Reviewer', path: '/reviewer', gradient: 'from-[#4F7CFF] to-[#2E5BE8]', shadow: 'shadow-[#4F7CFF]/25', desc: 'Generate study materials' },
+  { icon: Layers, label: 'Flashcards', path: '/flashcards', gradient: 'from-[#22D3EE] to-[#4F7CFF]', shadow: 'shadow-[#22D3EE]/25', desc: 'Review with spaced repetition' },
+  { icon: CircleHelp, label: 'Quiz', path: '/quiz', gradient: 'from-[#818CF8] to-[#6366F1]', shadow: 'shadow-[#818CF8]/25', desc: 'Test your knowledge' },
+  { icon: Users, label: 'Multiplayer', path: '/multiplayer', gradient: 'from-pink-500 to-rose-500', shadow: 'shadow-pink-500/25', desc: 'Compete with friends' },
+  { icon: Grid2X2, label: 'Crossword', path: '/crossword', gradient: 'from-emerald-500 to-teal-500', shadow: 'shadow-emerald-500/25', desc: 'AI-powered puzzles' },
+  { icon: ClockIcon, label: 'Pomodoro', path: '/pomodoro', gradient: 'from-amber-500 to-orange-500', shadow: 'shadow-amber-500/25', desc: 'Focused study sessions' },
+  { icon: Star, label: 'Leaderboard', path: '/leaderboard', gradient: 'from-yellow-500 to-amber-500', shadow: 'shadow-yellow-500/25', desc: 'See top performers' },
 ];
 
 const statColors = [
-  { bg: 'from-[#60C5FF]/15 to-[#38BDF8]/5', icon: 'text-[#38BDF8]', ring: 'ring-[#60C5FF]/20' },
+  { bg: 'from-[#4F7CFF]/15 to-[#2E5BE8]/5', icon: 'text-[#2E5BE8]', ring: 'ring-[#4F7CFF]/20' },
   { bg: 'from-[#818CF8]/15 to-[#6366F1]/5', icon: 'text-[#818CF8]', ring: 'ring-[#818CF8]/20' },
-  { bg: 'from-[#8EEBFF]/15 to-[#60C5FF]/5', icon: 'text-[#22D3EE]', ring: 'ring-[#8EEBFF]/20' },
+  { bg: 'from-[#22D3EE]/15 to-[#4F7CFF]/5', icon: 'text-[#22D3EE]', ring: 'ring-[#22D3EE]/20' },
   { bg: 'from-amber-500/15 to-orange-500/5', icon: 'text-amber-500', ring: 'ring-amber-500/20' },
   { bg: 'from-emerald-500/15 to-green-500/5', icon: 'text-emerald-500', ring: 'ring-emerald-500/20' },
 ];
@@ -102,11 +102,11 @@ const Dashboard = () => {
   const quote = quotes[Math.floor(time.getTime() / 86400000) % quotes.length];
 
   const stats = [
-    { icon: FiClock, label: 'Study Today', value: `${todayStudy}m`, sub: 'minutes', color: statColors[0] },
-    { icon: FiTarget, label: 'Focus Score', value: `${avgFocus}%`, sub: avgFocus > 80 ? 'Excellent' : avgFocus > 60 ? 'Good' : 'Needs Work', color: statColors[1] },
-    { icon: FiZap, label: 'Streak', value: `${currentStreak}`, sub: 'days', color: statColors[2] },
-    { icon: FiAward, label: 'Total XP', value: `${totalXp}`, sub: level, color: statColors[3] },
-    { icon: FiTrendingUp, label: 'Avg Quiz', value: `${avgQuiz}%`, sub: completedQuizzes.length ? `${completedQuizzes.length} taken` : 'No quizzes yet', color: statColors[4] },
+    { icon: Clock, label: 'Study Today', value: `${todayStudy}m`, sub: 'minutes', color: statColors[0] },
+    { icon: Target, label: 'Focus Score', value: `${avgFocus}%`, sub: avgFocus > 80 ? 'Excellent' : avgFocus > 60 ? 'Good' : 'Needs Work', color: statColors[1] },
+    { icon: Zap, label: 'Streak', value: `${currentStreak}`, sub: 'days', color: statColors[2] },
+    { icon: Award, label: 'Total XP', value: `${totalXp}`, sub: level, color: statColors[3] },
+    { icon: TrendingUp, label: 'Avg Quiz', value: `${avgQuiz}%`, sub: completedQuizzes.length ? `${completedQuizzes.length} taken` : 'No quizzes yet', color: statColors[4] },
   ];
 
   const getGreeting = () => {
@@ -124,7 +124,7 @@ const Dashboard = () => {
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(255,255,255,0.18),transparent_55%)]" />
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_left,rgba(142,235,255,0.14),transparent_55%)]" />
         <div className="absolute top-[-60px] right-[-40px] w-[200px] h-[200px] rounded-full bg-white/[0.04] animate-float-slow" />
-        <div className="absolute bottom-[-50px] left-[10%] w-[180px] h-[180px] rounded-full bg-[#8EEBFF]/[0.05] animate-float-reverse" />
+        <div className="absolute bottom-[-50px] left-[10%] w-[180px] h-[180px] rounded-full bg-[#22D3EE]/[0.05] animate-float-reverse" />
         <div className="absolute top-[30%] right-[10%] w-[90px] h-[90px] rounded-full border border-white/[0.05] animate-float" />
         <svg className="absolute bottom-6 left-6 w-16 h-16 text-white/[0.03] animate-float-delayed" viewBox="0 0 24 24" fill="currentColor">
           <path d="M12 3L1 9l4 2.18v6L12 21l7-3.82v-6l2-1.09V17h2V9L12 3zm6.82 6L12 12.72 5.18 9 12 5.28 18.82 9zM17 15.99l-5 2.73-5-2.73v-3.72L12 15l5-2.73v3.72z"/>
@@ -152,13 +152,13 @@ const Dashboard = () => {
           <div className="flex lg:flex-col items-center lg:items-end justify-center lg:w-[30%] gap-4 lg:gap-5 shrink-0">
             {/* ── Clock + Theme toggle ── */}
             <div className="flex items-center gap-2 bg-white/[0.08] backdrop-blur-md rounded-2xl px-4 py-2.5 border border-white/[0.12] shadow-[0_4px_20px_rgba(0,0,0,0.06)]">
-              <FiClock className="w-4 h-4 text-white/50" />
+              <Clock className="w-4 h-4 text-white/50" />
               <span className="font-mono text-sm font-medium tracking-wide">
                 {time.toLocaleTimeString()}
               </span>
               <div className="w-px h-5 bg-white/15 mx-1" />
               <button onClick={toggleTheme} className="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center transition-all border border-white/10">
-                {darkMode ? <FiSun className="w-3.5 h-3.5" /> : <FiMoon className="w-3.5 h-3.5" />}
+                {darkMode ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
               </button>
             </div>
 
@@ -173,7 +173,7 @@ const Dashboard = () => {
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}
         className="relative">
         <div className="glass-card p-3 flex items-center gap-3 rounded-2xl" style={{ boxShadow: '0 4px 20px rgba(0,70,140,0.06)' }}>
-          <FiSearch className="w-5 h-5 text-[var(--text-secondary)] shrink-0" />
+          <Search className="w-5 h-5 text-[var(--text-secondary)] shrink-0" />
           <input value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
             onFocus={() => searchResults.length > 0 && setSearchOpen(true)}
             placeholder="Search topics, notes, reviewers..."
@@ -220,7 +220,7 @@ const Dashboard = () => {
       <div>
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-semibold flex items-center gap-2">
-              <FiBookOpen className="w-5 h-5 text-[#60C5FF]" />
+              <BookOpen className="w-5 h-5 text-[#4F7CFF]" />
             Quick Access
           </h2>
           <span className="text-xs text-[var(--text-secondary)]">{quickCards.length} tools</span>
@@ -249,18 +249,18 @@ const Dashboard = () => {
           className="glass-card p-5">
           <div className="flex items-center justify-between mb-4">
             <h3 className="font-semibold flex items-center gap-2">
-              <FiAward className="w-5 h-5 text-[#60C5FF]" /> Recent Quizzes
+              <Award className="w-5 h-5 text-[#4F7CFF]" /> Recent Quizzes
             </h3>
             {completedQuizzes.length > 0 && (
               <Link to="/quiz" className="text-xs text-sky-500 hover:text-sky-400 font-medium flex items-center gap-1">
-                View all <FiArrowRight className="w-3 h-3" />
+                View all <ArrowRight className="w-3 h-3" />
               </Link>
             )}
           </div>
           {completedQuizzes.length === 0 ? (
             <div className="text-center py-8">
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#60C5FF]/15 to-[#38BDF8]/5 flex items-center justify-center mx-auto mb-3">
-                <FiHelpCircle className="w-7 h-7 text-[#60C5FF]" />
+              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#4F7CFF]/15 to-[#2E5BE8]/5 flex items-center justify-center mx-auto mb-3">
+                <CircleHelp className="w-7 h-7 text-[#4F7CFF]" />
               </div>
               <p className="text-sm text-[var(--text-secondary)]">No quizzes taken yet</p>
               <Link to="/quiz" className="text-xs text-sky-500 hover:text-sky-400 font-medium mt-1 inline-block">Start one now</Link>
@@ -284,7 +284,7 @@ const Dashboard = () => {
                         </div>
                       </div>
                     </div>
-                    <FiArrowRight className="w-4 h-4 text-[var(--text-secondary)] opacity-0 group-hover:opacity-100 transition-opacity" />
+                    <ArrowRight className="w-4 h-4 text-[var(--text-secondary)] opacity-0 group-hover:opacity-100 transition-opacity" />
                   </div>
                 );
               })}
@@ -296,7 +296,7 @@ const Dashboard = () => {
           className="glass-card p-5">
           <div className="flex items-center justify-between mb-4">
             <h3 className="font-semibold flex items-center gap-2">
-              <FiZap className="w-5 h-5 text-amber-500" /> Study Tips
+              <Zap className="w-5 h-5 text-amber-500" /> Study Tips
             </h3>
           </div>
           <div className="space-y-3">

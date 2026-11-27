@@ -67,7 +67,7 @@ const QuizList = ({ questions }) => {
       <button
         onClick={() => setSubmitted(true)}
         disabled={submitted}
-        className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#60C5FF] to-[#38BDF8] text-white text-sm font-semibold disabled:opacity-40 transition-all"
+        className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#4F7CFF] to-[#2E5BE8] text-white text-sm font-semibold disabled:opacity-40 transition-all"
       >
         {submitted ? `Final Score: ${correct}/${questions.length}` : `Submit Quiz (${answered}/${questions.length} answered)`}
       </button>

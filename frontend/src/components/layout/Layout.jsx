@@ -2,40 +2,62 @@ import React, { useState } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
-import { FiGrid, FiCpu, FiLayers, FiHelpCircle, FiUsers, FiClock, FiGrid as FiGridIcon, FiCoffee, FiRefreshCw, FiStar, FiLogOut, FiChevronLeft, FiMenu, FiSun, FiMoon, FiZap } from 'react-icons/fi';
+import {
+  LayoutDashboard,
+  Cpu,
+  Layers,
+  CircleHelp,
+  Grid2X2,
+  Users,
+  Clock,
+  Coffee,
+  History,
+  Trophy,
+  Bell,
+  LogOut,
+  ChevronRight,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Menu,
+  Sun,
+  Moon,
+  Sparkles,
+} from 'lucide-react';
 
 const navSections = [
   {
-    title: 'HOME',
+    title: 'Overview',
     items: [
-      { path: '/dashboard', label: 'Dashboard', icon: FiGrid, color: 'text-sky-400' },
+      { path: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     ],
   },
   {
-    title: 'AI LEARNING',
+    title: 'AI Learning',
     items: [
-      { path: '/reviewer', label: 'AI Reviewer', icon: FiCpu, color: 'text-violet-400' },
-      { path: '/flashcards', label: 'Flashcards', icon: FiLayers, color: 'text-cyan-400' },
-      { path: '/quiz', label: 'Quiz', icon: FiHelpCircle, color: 'text-amber-400' },
-      { path: '/crossword', label: 'Crossword', icon: FiGridIcon, color: 'text-blue-400' },
-      { path: '/multiplayer', label: 'Multiplayer Quiz', icon: FiUsers, color: 'text-pink-400' },
+      { path: '/reviewer', label: 'AI Reviewer', icon: Cpu },
+      { path: '/flashcards', label: 'Flashcards', icon: Layers },
+      { path: '/quiz', label: 'Quiz', icon: CircleHelp },
+      { path: '/crossword', label: 'Crossword', icon: Grid2X2 },
+      { path: '/multiplayer', label: 'Multiplayer Quiz', icon: Users },
     ],
   },
   {
-    title: 'PRODUCTIVITY',
+    title: 'Focus',
     items: [
-      { path: '/pomodoro', label: 'Pomodoro', icon: FiClock, color: 'text-emerald-400' },
-      { path: '/breaks', label: 'Smart Break', icon: FiCoffee, color: 'text-orange-400' },
+      { path: '/pomodoro', label: 'Pomodoro', icon: Clock },
+      { path: '/breaks', label: 'Smart Break', icon: Coffee },
     ],
   },
   {
-    title: 'PROGRESS',
+    title: 'Progress',
     items: [
-      { path: '/history', label: 'History', icon: FiRefreshCw, color: 'text-teal-400' },
-      { path: '/leaderboard', label: 'Leaderboard', icon: FiStar, color: 'text-yellow-400' },
+      { path: '/history', label: 'History', icon: History },
+      { path: '/leaderboard', label: 'Leaderboard', icon: Trophy },
     ],
   },
 ];
+
+const allNavItems = navSections.flatMap((section) => section.items);
 
 const Layout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -50,145 +72,225 @@ const Layout = () => {
     navigate('/login');
   };
 
-  const isActive = (path) => location.pathname === path;
+  const isActive = (path) =>
+    location.pathname === path || (path === '/quiz' && location.pathname === '/quiz-results');
 
-  const sidebarWidth = collapsed ? 'w-20' : 'w-72';
+  const activeItem = allNavItems.find((item) => isActive(item.path));
+  const activeSection = navSections.find((section) => section.items.some((item) => isActive(item.path)));
+  const pageTitle = activeItem?.label || 'Dashboard';
+  const sectionTitle = activeSection?.title || 'Overview';
+  const initials = user?.fullname?.charAt(0)?.toUpperCase() || 'U';
 
   return (
     <div className="min-h-screen flex">
       {sidebarOpen && (
-        <div className="fixed inset-0 bg-black/30 backdrop-blur-sm z-40 lg:hidden transition-opacity" onClick={() => setSidebarOpen(false)} />
+        <button
+          aria-label="Close navigation"
+          className="fixed inset-0 z-40 bg-slate-950/35 backdrop-blur-sm lg:hidden"
+          onClick={() => setSidebarOpen(false)}
+        />
       )}
 
-      <aside className={`fixed lg:sticky top-0 left-0 z-50 h-screen flex-shrink-0 transform transition-all duration-300 ease-in-out lg:transform-none ${sidebarWidth} ${sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}>
-        <div className="h-full flex flex-col m-3 ml-0 rounded-3xl overflow-hidden glass-panel" style={{ boxShadow: 'var(--shadow-lg), inset 0 1px 0 rgba(255,255,255,0.20)' }}>
-
-          {/* ── Header: Logo + Branding ── */}
-          <div className={`flex items-center gap-3 pt-5 ${collapsed ? 'px-3 justify-center' : 'px-5'} transition-all duration-300`}>
-            <Link to="/dashboard" className="flex items-center gap-3 group" onClick={() => setSidebarOpen(false)}>
-              <div className="w-10 h-10 rounded-xl overflow-hidden flex items-center justify-center shadow-lg group-hover:scale-105 transition-transform shrink-0">
-                <img src="/stempal-logo-new.png" alt="STEMPal" className="w-full h-full object-cover" />
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 w-[280px] flex-shrink-0 transform transition-all duration-300 ease-out lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
+          collapsed ? 'lg:w-[88px]' : 'lg:w-[280px]'
+        } ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}
+      >
+        <div className="h-full m-3 ml-0 flex flex-col overflow-hidden rounded-[28px] border border-[var(--glass-border)] bg-[var(--glass-bg)] shadow-[var(--shadow-lg)] backdrop-blur-2xl">
+          {/* Brand */}
+          <div className={`flex items-center gap-3 pt-6 pb-4 ${collapsed ? 'lg:justify-center lg:px-3' : 'px-5'}`}>
+            <Link
+              to="/dashboard"
+              onClick={() => setSidebarOpen(false)}
+              className="group flex items-center gap-3"
+              title="STEMPal dashboard"
+            >
+              <div className="relative h-11 w-11 shrink-0 rounded-2xl p-[1px] hero-gradient shadow-lg">
+                <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-2xl bg-[var(--glass-bg-strong)]">
+                  <img src="/stempal-logo-new.png" alt="STEMPal" className="h-full w-full object-cover" />
+                </div>
               </div>
               {!collapsed && (
-                <div className="transition-opacity duration-300">
-                  <h1 className="text-xl font-bold gradient-text">STEMPal</h1>
-                  <p className="text-[10px] text-[var(--text-secondary)] tracking-wide uppercase">Smart Study Platform</p>
+                <div className="min-w-0 transition-opacity duration-200">
+                  <p className="truncate text-lg font-bold leading-tight gradient-text">STEMPal</p>
+                  <p className="truncate text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--text-secondary)]">
+                    Smart Study Platform
+                  </p>
                 </div>
               )}
             </Link>
           </div>
 
-          {/* ── Gemini AI Branding ── */}
-          {!collapsed && (
-            <div className="px-5 mt-1 mb-3 transition-opacity duration-300">
-              <div className="pill justify-center !py-1.5 !text-[10px]">
-                <span className="pill-dot" />
-                <FiZap className="w-3 h-3 text-[var(--primary)]" />
-                Powered by Google Gemini AI
-              </div>
+          {/* AI status */}
+          <div className={`pb-3 ${collapsed ? 'lg:px-3' : 'px-5'}`}>
+            <div className={`flex items-center gap-2.5 rounded-xl border border-[var(--glass-border)] bg-[var(--bg-secondary)]/50 ${collapsed ? 'lg:justify-center lg:px-2' : 'px-3'} py-2`}>
+              <span className="relative flex h-2.5 w-2.5 shrink-0">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
+                <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
+              </span>
+              {!collapsed && (
+                <span className="flex items-center gap-1.5 truncate text-[11px] font-medium text-[var(--text-secondary)]">
+                  <Sparkles className="h-3.5 w-3.5 text-[var(--primary)]" />
+                  Gemini AI connected
+                </span>
+              )}
             </div>
-          )}
+          </div>
 
-          {/* ── Navigation ── */}
-          <nav className="flex-1 overflow-y-auto scrollbar-hide px-3 space-y-4">
+          {/* Navigation */}
+          <nav className="scrollbar-hide flex-1 overflow-y-auto px-3 pb-4">
             {navSections.map((section) => (
-              <div key={section.title}>
+              <div key={section.title} className="mb-5">
                 {!collapsed && (
-                  <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--text-secondary)]/50 px-3 mb-2 select-none">
+                  <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--text-secondary)]/60">
                     {section.title}
                   </p>
                 )}
-                <div className="space-y-0.5">
+                <ul className="space-y-1.5">
                   {section.items.map((item) => {
                     const active = isActive(item.path);
                     return (
-                      <Link key={item.path} to={item.path} onClick={() => setSidebarOpen(false)}
-                        title={collapsed ? item.label : undefined}
-                        className={`flex items-center gap-3 rounded-xl transition-all duration-200 group relative ${
-                          collapsed ? 'justify-center px-2 py-2.5' : 'px-3 py-2.5'
-                        } ${
-                          active
-                            ? 'bg-gradient-to-r from-[#60C5FF]/15 to-[#8EEBFF]/10 text-[var(--text-primary)] shadow-sm border border-[#60C5FF]/20'
-                            : 'text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)]/60 hover:text-[var(--text-primary)]'
-                        }`}>
-                        {active && (
-                          <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 rounded-r-full bg-gradient-to-b from-[#60C5FF] to-[#8EEBFF]" />
-                        )}
-                        <item.icon className={`w-[18px] h-[18px] shrink-0 ${active ? item.color : ''}`} />
-                        {!collapsed && (
-                          <span className="font-medium text-sm transition-opacity duration-300">{item.label}</span>
-                        )}
-                      </Link>
+                      <li key={item.path}>
+                        <Link
+                          to={item.path}
+                          onClick={() => setSidebarOpen(false)}
+                          title={collapsed ? item.label : undefined}
+                          className={`group relative flex items-center gap-3 rounded-2xl px-2.5 py-2 transition-all duration-200 ${
+                            collapsed ? 'lg:justify-center' : ''
+                          } ${
+                            active
+                              ? 'text-white shadow-lg shadow-[var(--glow-blue)]'
+                              : 'text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)]/70 hover:text-[var(--text-primary)]'
+                          }`}
+                          style={
+                            active
+                              ? { background: 'linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%)' }
+                              : undefined
+                          }
+                        >
+                          <span
+                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-all ${
+                              active
+                                ? 'bg-white/20 text-white'
+                                : 'bg-[var(--bg-secondary)]/80 text-[var(--text-secondary)] group-hover:text-[var(--primary)]'
+                            }`}
+                          >
+                            <item.icon className="h-[18px] w-[18px]" strokeWidth={2} />
+                          </span>
+                          {!collapsed && (
+                            <>
+                              <span className="min-w-0 flex-1 truncate text-sm font-semibold">{item.label}</span>
+                              {active && <ChevronRight className="h-4 w-4 shrink-0 text-white/75" />}
+                            </>
+                          )}
+                        </Link>
+                      </li>
                     );
                   })}
-                </div>
+                </ul>
               </div>
             ))}
           </nav>
 
-          {/* ── Theme + Collapse Toggles (Desktop) ── */}
-          <div className={`hidden lg:flex items-center border-t border-[var(--glass-border)] ${collapsed ? 'px-2 py-3 flex-col gap-2' : 'px-4 py-3 justify-between'}`}>
-            <button onClick={toggleTheme}
-              title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)]/70 hover:text-[var(--primary)] transition-all">
-              {darkMode ? <FiSun className="w-4 h-4" /> : <FiMoon className="w-4 h-4" />}
-            </button>
-            <button onClick={() => setCollapsed(!collapsed)}
-              title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)]/70 hover:text-[var(--text-primary)] transition-all">
-              {collapsed ? <FiMenu className="w-4 h-4" /> : <FiChevronLeft className="w-4 h-4" />}
-            </button>
-          </div>
-
-          {/* ── Bottom: Profile Card + Logout ── */}
-          <div className={`border-t border-[var(--glass-border)] ${collapsed ? 'p-3' : 'p-4'} transition-all duration-300`}>
-            {/* Profile Card */}
-            <div className={`flex items-center gap-3 rounded-xl hover:bg-[var(--bg-secondary)]/60 transition-all cursor-default mb-2 ${
-              collapsed ? 'justify-center px-0 py-2' : 'px-2 py-2.5'
-            }`}>
-              <div className="w-9 h-9 rounded-full hero-gradient flex items-center justify-center text-white text-xs font-bold shadow-md shrink-0 overflow-hidden">
+          {/* Profile */}
+          <div className={`border-t border-[var(--glass-border)] p-3 ${collapsed ? 'lg:px-2' : ''}`}>
+            <Link
+              to="/profile"
+              onClick={() => setSidebarOpen(false)}
+              className={`flex items-center gap-3 rounded-2xl p-2 transition-colors hover:bg-[var(--bg-secondary)]/70 ${
+                collapsed ? 'lg:justify-center' : ''
+              }`}
+              title={collapsed ? 'Your profile' : undefined}
+            >
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full hero-gradient text-xs font-bold text-white shadow-md">
                 {user?.profile_picture ? (
-                  <img src={user.profile_picture} alt="" className="w-full h-full object-cover" />
+                  <img src={user.profile_picture} alt="" className="h-full w-full object-cover" />
                 ) : (
-                  user?.fullname?.charAt(0)?.toUpperCase() || 'U'
+                  initials
                 )}
-              </div>
+              </span>
               {!collapsed && (
-                <div className="min-w-0 flex-1 transition-opacity duration-300">
-                  <p className="text-sm font-medium truncate">{user?.fullname || 'Student'}</p>
-                  <p className="text-[10px] text-[var(--text-secondary)] truncate">{user?.email || ''}</p>
-                </div>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold text-[var(--text-primary)]">
+                    {user?.fullname || 'Student'}
+                  </span>
+                  <span className="block truncate text-[10px] text-[var(--text-secondary)]">
+                    {user?.role === 'admin' ? 'Administrator' : 'Student account'}
+                  </span>
+                </span>
               )}
-            </div>
-
-            {/* Logout Button */}
-            <button onClick={handleLogout}
-              className={`w-full rounded-xl text-sm text-red-400 hover:bg-red-500/10 transition-all flex items-center gap-2 font-medium ${
-                collapsed ? 'justify-center p-2.5' : 'p-2.5 justify-center'
-              }`}>
-              <FiLogOut className="w-4 h-4 shrink-0" />
+            </Link>
+            <button
+              onClick={handleLogout}
+              className={`mt-1 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-rose-400 transition-colors hover:bg-rose-500/10 ${
+                collapsed ? 'lg:justify-center lg:px-0' : ''
+              }`}
+              title={collapsed ? 'Logout' : undefined}
+            >
+              <LogOut className="h-4 w-4 shrink-0" />
               {!collapsed && <span>Logout</span>}
             </button>
           </div>
         </div>
       </aside>
 
-      <div className="flex-1 min-h-screen">
-        <div className="lg:hidden fixed top-4 left-4 z-30 flex gap-2">
-          <button onClick={() => setSidebarOpen(true)}
-            aria-label="Open menu"
-            className="w-10 h-10 rounded-xl glass flex items-center justify-center hover:shadow-lg transition-all">
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-            </svg>
+      <div className="min-w-0 flex-1">
+        <header className="sticky top-0 z-30 mb-6 flex h-16 items-center gap-3 border-b border-[var(--glass-border)] bg-[var(--glass-bg)] px-4 backdrop-blur-2xl sm:px-6 lg:px-8">
+          <button
+            onClick={() => setSidebarOpen(true)}
+            aria-label="Open navigation"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--glass-border)] bg-[var(--bg-secondary)]/60 text-[var(--text-secondary)] transition-colors hover:text-[var(--primary)] lg:hidden"
+          >
+            <Menu className="h-5 w-5" />
           </button>
-          <button onClick={toggleTheme}
-            aria-label="Toggle theme"
-            className="w-10 h-10 rounded-xl glass flex items-center justify-center hover:shadow-lg transition-all">
-            {darkMode ? <FiSun className="w-4 h-4" /> : <FiMoon className="w-4 h-4" />}
+          <button
+            onClick={() => setCollapsed((value) => !value)}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--glass-border)] bg-[var(--bg-secondary)]/60 text-[var(--text-secondary)] transition-colors hover:text-[var(--primary)] lg:flex"
+          >
+            {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
           </button>
-        </div>
-        <main className="p-4 sm:p-5 lg:p-7">
+
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--text-secondary)]/70">
+              <span>STEMPal</span>
+              <ChevronRight className="h-3 w-3" />
+              <span className="truncate">{sectionTitle}</span>
+            </div>
+            <h2 className="truncate text-base font-bold text-[var(--text-primary)]">{pageTitle}</h2>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <Link
+              to="/notifications"
+              aria-label="Notifications"
+              className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--glass-border)] bg-[var(--bg-secondary)]/60 text-[var(--text-secondary)] transition-all hover:text-[var(--primary)] hover:shadow-md"
+            >
+              <Bell className="h-[18px] w-[18px]" />
+              <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-rose-500" />
+            </Link>
+            <button
+              onClick={toggleTheme}
+              aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--glass-border)] bg-[var(--bg-secondary)]/60 text-[var(--text-secondary)] transition-all hover:text-[var(--primary)] hover:shadow-md"
+            >
+              {darkMode ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
+            </button>
+            <Link
+              to="/profile"
+              aria-label="Your profile"
+              className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl hero-gradient text-xs font-bold text-white shadow-md"
+            >
+              {user?.profile_picture ? (
+                <img src={user.profile_picture} alt="" className="h-full w-full object-cover" />
+              ) : (
+                initials
+              )}
+            </Link>
+          </div>
+        </header>
+
+        <main className="px-4 pb-10 sm:px-6 lg:px-8">
           <div className="app-container animate-fade-in">
             <Outlet />
           </div>

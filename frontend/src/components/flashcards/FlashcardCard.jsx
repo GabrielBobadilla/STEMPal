@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { FiHeart, FiStar, FiRotateCw } from 'react-icons/fi';
+import { Heart, Star, RotateCw } from 'lucide-react';
 
 const difficultyColors = {
   easy: 'bg-green-500/20 text-green-400 border-green-500/30',
@@ -28,7 +28,7 @@ const FlashcardCard = ({ card, isFlipped, onFlip, onToggleFavorite, onReview }) 
               onClick={(e) => { e.stopPropagation(); onToggleFavorite(card.id); }}
               className={`p-2 rounded-lg transition-colors ${card.is_favorite ? 'text-red-400' : 'text-[var(--text-secondary)] hover:text-red-400'}`}
             >
-              <FiHeart className={`w-5 h-5 ${card.is_favorite ? 'fill-current' : ''}`} />
+              <Heart className={`w-5 h-5 ${card.is_favorite ? 'fill-current' : ''}`} />
             </button>
           </div>
           <div className="flex-1 flex items-center justify-center">
@@ -39,7 +39,7 @@ const FlashcardCard = ({ card, isFlipped, onFlip, onToggleFavorite, onReview }) 
               {card.difficulty}
             </span>
             <span className="text-xs text-[var(--text-secondary)] flex items-center gap-1">
-              <FiRotateCw className="w-3 h-3" /> Click to flip
+              <RotateCw className="w-3 h-3" /> Click to flip
             </span>
           </div>
         </div>
@@ -51,7 +51,7 @@ const FlashcardCard = ({ card, isFlipped, onFlip, onToggleFavorite, onReview }) 
         <div className="glass-card p-6 h-full flex flex-col border-primary-500/30 border-2">
           <div className="flex items-center justify-between mb-4">
             <span className="text-xs font-medium text-primary-400 flex items-center gap-1">
-              <FiStar className="w-3 h-3" /> Answer
+              <Star className="w-3 h-3" /> Answer
             </span>
             <span className="text-xs text-[var(--text-secondary)]">#{card.id}</span>
           </div>

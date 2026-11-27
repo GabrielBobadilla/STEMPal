@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { FiX } from 'react-icons/fi';
+import { X } from 'lucide-react';
 import { flashcardAPI } from '../../services/api';
 
 const DIFFICULTIES = ['easy', 'medium', 'hard'];
@@ -30,7 +30,7 @@ const CreateManualModal = ({ show, onClose, defaultTopic, onCreate }) => {
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-xl font-bold gradient-text">Create Flashcard</h2>
               <button onClick={onClose} className="p-2 rounded-lg hover:bg-white/5 transition-colors">
-                <FiX className="w-5 h-5" />
+                <X className="w-5 h-5" />
               </button>
             </div>
             <div className="space-y-4">
